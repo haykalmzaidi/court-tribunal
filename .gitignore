@@ -28,6 +28,7 @@ desktop.ini
 .court/case.md
 .court/case_*.md
 .court/docket.html
+.court/outcomes.json
 
 # --- Backups produced by the workspace patch scripts ------------------------
 *.bak*

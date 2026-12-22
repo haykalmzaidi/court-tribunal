@@ -82,6 +82,7 @@ Flag	Meaning	Default
 --panel-file PATH	Supply a pre-built JSON juror panel instead of dynamic Discovery synthesis	None
 --seed S	Deterministic seed for panel fallback sampling	Random
 --tpr X / --tnr X	Override Jain asymmetric sensitivity/specificity priors	0.94 / 0.60
+--models "a,b,c"	Model families spread round-robin across panel seats (see court.py roster)	harness default
 --rho-floor X	Override minimum inter-juror correlation floor 
 ρ
 ˉ
@@ -114,7 +115,7 @@ Never invent figures, resolve unstated prerequisites on the Proponent's behalf, 
 - **Track B (`informal`) Uncompiled Record Framing**: When posture is `informal`, write the Proposition on line 1 as a neutral legal viability & pre-filing assessment under the inferred jurisdiction's current law (e.g., *Whether, on the real factual account supplied by the unrepresented Proponent under [Jurisdiction] law, a legally cognizable claim/defence exists and what evidentiary proofs are needed*). Preserve non-linear metadata lines (`[USER-ROLE]`, `[REPRESENTATION-CLUE]`, `[REGISTRATION-CLUE]`, `[UNCOLLECTED-REAL-ARTIFACT]`, `[UNSTATED / SILENCE]`) without nagging or inventing missing facts.
 Step 3: Initialize the Tribunal
 Bash
-COURT init --case-file .court/case.md [--mode auto|legal|universal] [--inquiry auto|adjudication|open_research] [--standard auto|<std>] [--domain "<scope>"] [--panel-file <path>] [--jury N | --quick] [--seed S] [--tpr X] [--tnr X] [--rho-floor X]
+COURT init --case-file .court/case.md [--mode auto|legal|universal] [--inquiry auto|adjudication|open_research] [--standard auto|<std>] [--domain "<scope>"] [--panel-file <path>] [--jury N | --quick] [--seed S] [--tpr X] [--tnr X] [--rho-floor X] [--models "a,b"]
 Supported `--posture` values: `[--posture auto|formal|informal]` (default `auto`).
 Step 4: Execute the 5-Phase Adversarial Trial
 Always drive progression using COURT next. The engine enforces strict phase ordering:

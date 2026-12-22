@@ -6,6 +6,9 @@ All notable changes to this project are documented here. Format follows [Keep a 
 
 ### Added
 
+- **Model roster** (`init --models`, `court.py roster`): balanced round-robin assignment of panel seats across model families, recorded in state and injected into jury briefs for harnesses that support per-subagent models.
+- **Outcome ledger** (`court.py outcome`, `court.py calibration`): record a run's real-world truth and get Brier score, posterior/verdict accuracy, and a reliability table over time - the path from a synthetic benchmark to a real labeled calibration set.
+- **Decision gate** (`court.py gate`): CI-friendly exit code 2 when a verdict is in `--fail-on` or the posterior is below `--min-posterior`.
 - **RoPoLL-style robust evidence center** (`tally.json` + `VERDICT.md`): median and trimmed-mean log-odds delta plus a robust posterior, giving the tally a 1/2 breakdown point against one-sided outlier reviewers alongside the calibrated mean.
 - **`court.py verify-sources`**: a deterministic provenance audit of `blueprint.json` (required source fields, duplicate/non-web URLs, methodology lists, disclosed `[UNVERIFIED-NO-WEB]` gaps), with an explicit `--fetch` opt-in for live URL reachability. It is the engine's only network path and is off by default.
 - **Competitive landscape** (`docs/COMPETITIVE-LANDSCAPE.md`): live GitHub verification of 61 named rivals (60 resolved), hosted councils, and the 2026 aggregation literature, with a front-by-front scoreboard.

@@ -48,6 +48,11 @@ Never invent missing facts, fictional laws, memorized formulas, or fake exhibits
 - **Installer**: `python install.py --tool {opencode,claude,codex,all} --scope {project,global}` copies the complete skill into a tool's skill directory.
 - **Runtime records**: trial runs live in `.court/<run-id>/`. They are generated output, may contain private case material, and are git-ignored. Never commit them, `case*.md`, `LATEST`, or `docket.html`.
 
+- **Model roster**: `init --models claude,gpt,gemini` spreads panel seats round-robin across model families and records the assignment; `court.py roster` prints it. Use disjoint families per seat whenever the harness supports per-subagent model choice.
+- **Outcome ledger**: `court.py outcome --run <id> --truth true|false` records what really happened, and `court.py calibration` reports Brier/accuracy over time. This is how the zero-shot math becomes a measured calibration set.
+- **Decision gate**: `court.py gate [--fail-on ...] [--min-posterior X]` exits `2` on failure, for CI or merge blocking.
+- **Source audit**: `court.py verify-sources [--file ...] [--fetch]` checks blueprint provenance; `--fetch` is the only network path and is opt-in.
+
 ## 6. Contributor Verification
 - Python 3.10+, standard library only: no third-party dependencies are added to the engine.
 - Run `python -m unittest discover -s tests -v` before proposing a change.

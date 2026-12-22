@@ -40,6 +40,7 @@ import time
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = ".court"
 LATEST = os.path.join(ROOT, "LATEST")
+OUTCOMES = os.path.join(ROOT, "outcomes.json")
 PHASES = ["discovery", "opening", "rebuttal", "jury", "judge"]
 POSTURES = ["auto", "formal", "informal"]
 DOMAIN_MODES = ["auto", "legal", "universal"]
@@ -229,6 +230,25 @@ def load_panel_file(path, target_n, seed, archetypes):
     return cleaned
 
 
+def assign_models(state):
+    """Spread panel seats across the user's model roster when one is supplied.
+
+    Round-robin keeps the families balanced (unlike trusting one lens hint), and
+    the assignment is recorded per seat so the orchestrator can launch each
+    sub-agent on a different model when the harness supports it.
+    """
+    roster = []
+    for entry in state.get("model_roster", []) or []:
+        name = str(entry).strip()
+        if name and name.lower() not in [r.lower() for r in roster]:
+            roster.append(name)
+    if not roster:
+        return state
+    for i, juror in enumerate(state.get("jury", [])):
+        juror["assigned_model"] = roster[i % len(roster)]
+    return state
+
+
 def sync_dynamic_panel(state):
     """If discovery synthesized <run>/panel.json, bind it before generating jury briefs."""
     if state.get("panel_loaded"):
@@ -242,6 +262,7 @@ def sync_dynamic_panel(state):
             state["jury"] = loaded
             state["panel_loaded"] = True
             state["panel_source"] = "dynamic:panel.json"
+            assign_models(state)
             save_state(state)
         else:
             sys.stderr.write(
@@ -921,6 +942,7 @@ def brief_text(state, phase, job):
             "J_DOM": dom,
             "J_LENS": juror["lens"],
             "J_FOCUS": focus,
+            "J_MODEL": juror.get("assigned_model") or juror.get("model_family_hint") or "any (harness default)",
             "RECORD": record,
         })
 
@@ -929,6 +951,7 @@ def brief_text(state, phase, job):
                 "You are REVIEWER <<J_IDX>> of <<J_TOTAL>>: <<J_NAME>>\n"
                 "- Epistemic Archetype: <<J_ARCH>>\n"
                 "- Specialist Domain / Standpoint: <<J_DOM>>\n"
+                "- Assigned Model Family: <<J_MODEL>> (use it if the harness supports per-subagent model choice)\n"
                 "- Lens: <<J_LENS>>\n"
                 "- Falsification Focus: <<J_FOCUS>>\n\n"
                 "Read the Gatekeeper audit (<<GATEKEEPER>>), web-researched blueprint (<<BLUEPRINT>>), and all four research synthesis memos:\n\n<<RECORD>>\n\n"
@@ -965,6 +988,7 @@ def brief_text(state, phase, job):
             "You are <<ROLE_PANEL>> <<J_IDX>> of <<J_TOTAL>>: <<J_NAME>>\n"
             "- Epistemic Archetype: <<J_ARCH>>\n"
             "- Specialist Domain / Standpoint: <<J_DOM>>\n"
+            "- Assigned Model Family: <<J_MODEL>> (use it if the harness supports per-subagent model choice)\n"
             "- Lens: <<J_LENS>>\n"
             "- Falsification Focus: <<J_FOCUS>>\n\n"
             "Read the Gatekeeper audit (<<GATEKEEPER>>), the web-researched domain blueprint (<<BLUEPRINT>>), and all four <<RECORD_NOUN>>:\n\n<<RECORD>>\n\n"
@@ -1793,8 +1817,12 @@ def cmd_init(args):
         "jury": jury,
         "panel_loaded": panel_loaded,
         "panel_source": panel_source,
+        "model_roster": getattr(args, "models", "") and [
+            m.strip() for m in getattr(args, "models", "").split(",") if m.strip()
+        ] or [],
         "created": time.strftime("%Y-%m-%dT%H:%M:%S"),
     }
+    assign_models(state)
     save_state(state)
     with open(LATEST, "w", encoding="utf-8") as f:
         f.write(rd)
@@ -1957,6 +1985,143 @@ def cmd_verify_sources(args):
     return 0
 
 
+def load_outcomes():
+    if not os.path.exists(OUTCOMES):
+        return []
+    try:
+        with open(OUTCOMES, encoding="utf-8") as f:
+            data = json.load(f)
+    except (OSError, json.JSONDecodeError) as exc:
+        sys.exit("court: invalid outcomes.json: %s" % exc)
+    return data if isinstance(data, list) else []
+
+
+def save_outcomes(rows):
+    os.makedirs(ROOT, exist_ok=True)
+    with open(OUTCOMES, "w", encoding="utf-8") as f:
+        json.dump(rows, f, indent=2)
+
+
+def _run_dir_from_args(args):
+    requested = getattr(args, "run", None)
+    if requested:
+        candidate = requested if os.path.isdir(requested) else os.path.join(ROOT, requested)
+        if not os.path.isdir(candidate):
+            sys.exit("court: run not found: %s" % requested)
+        return os.path.abspath(candidate)
+    return os.path.abspath(run_dir())
+
+
+def _tally_from_run(run_path):
+    path = os.path.join(run_path, "tally.json")
+    if not os.path.isfile(path):
+        sys.exit("court: no tally.json in %s (run: python court.py tally)" % run_path)
+    try:
+        with open(path, encoding="utf-8") as f:
+            return json.load(f)
+    except (OSError, json.JSONDecodeError) as exc:
+        sys.exit("court: invalid tally.json: %s" % exc)
+
+
+def cmd_outcome(args):
+    """Record the real-world truth of a finished run, so calibration can be measured."""
+    run_path = _run_dir_from_args(args)
+    tally = _tally_from_run(run_path)
+    posterior = (tally.get("bayesian") or {}).get("posterior")
+    if posterior is None:
+        sys.exit("court: tally.json has no bayesian.posterior")
+    run_name = os.path.basename(run_path)
+    entry = {
+        "run": run_name,
+        "verdict": tally.get("verdict", "UNKNOWN"),
+        "posterior": round(float(posterior), 4),
+        "truth": 1 if args.truth == "true" else 0,
+        "note": args.note or "",
+        "recorded": time.strftime("%Y-%m-%dT%H:%M:%S"),
+    }
+    rows = [r for r in load_outcomes() if r.get("run") != run_name] + [entry]
+    save_outcomes(rows)
+    print(
+        "court: outcome recorded - %s verdict=%s posterior=%.3f truth=%s (%d labeled run(s))"
+        % (run_name, entry["verdict"], entry["posterior"], args.truth, len(rows))
+    )
+
+
+def cmd_calibration(args):
+    """Historical Brier/accuracy report over every run whose truth was recorded."""
+    rows = load_outcomes()
+    if not rows:
+        print("court: no labeled outcomes yet.")
+        print("Record one with: python court.py outcome --run <run-id> --truth true|false")
+        return 0
+
+    preds = [float(r.get("posterior", 0.5)) for r in rows]
+    truths = [int(r.get("truth", 0)) for r in rows]
+    n = len(rows)
+    brier = sum((p - t) ** 2 for p, t in zip(preds, truths)) / n
+    acc = sum(1 for p, t in zip(preds, truths) if (p >= 0.5) == bool(t)) / n
+    verdict_acc = sum(1 for r in rows if (r.get("verdict") == "WARRANTED") == bool(r.get("truth"))) / n
+
+    print("court: historical calibration from %d labeled run(s)" % n)
+    print("  Brier score:        %.4f  (uninformative prior = 0.2500)" % brier)
+    print("  Posterior accuracy: %.1f%%" % (100.0 * acc))
+    print("  Verdict accuracy:   %.1f%%" % (100.0 * verdict_acc))
+    print()
+    print("  bin          n   mean pred   observed   gap")
+    bins = 5
+    for b in range(bins):
+        lo, hi = b / bins, (b + 1) / bins
+        idx = [i for i, p in enumerate(preds) if (lo <= p < hi) or (b == bins - 1 and p == 1.0)]
+        if not idx:
+            continue
+        mean_pred = sum(preds[i] for i in idx) / len(idx)
+        observed = sum(truths[i] for i in idx) / len(idx)
+        print("  %.1f-%.1f     %2d    %.3f      %.3f    %+.3f" % (lo, hi, len(idx), mean_pred, observed, mean_pred - observed))
+    if n < 20:
+        print()
+        print("  note: fewer than 20 labeled runs - treat this as indicative, not established.")
+    return 0
+
+
+def cmd_gate(args):
+    """Exit 2 when the active run should block a merge or a decision."""
+    state = load_state()
+    tally = _tally_from_run(os.path.abspath(state["dir"]))
+    fail_on = {token.strip().upper() for token in (args.fail_on or "").split(",") if token.strip()}
+    verdict = str(tally.get("verdict", "UNKNOWN"))
+    posterior = float((tally.get("bayesian") or {}).get("posterior", 0.0))
+
+    reasons = []
+    if verdict in fail_on:
+        reasons.append("verdict %s is in --fail-on" % verdict)
+    if args.min_posterior is not None and posterior < args.min_posterior:
+        reasons.append("posterior %.3f < --min-posterior %.3f" % (posterior, args.min_posterior))
+    if reasons:
+        print("gate: FAIL - %s" % "; ".join(reasons))
+        return 2
+    print("gate: PASS - verdict %s, posterior %.3f" % (verdict, posterior))
+    return 0
+
+
+def cmd_roster(args):
+    """Show how the panel's seats are spread across model families."""
+    state = load_state()
+    jury = state.get("jury", [])
+    roster = state.get("model_roster") or []
+    families = {str(j.get("assigned_model", "any")) for j in jury}
+    print("court: panel roster - %d seats across %d model family(ies)" % (len(jury), len(families)))
+    for i, juror in enumerate(jury, 1):
+        print(
+            "  %02d  %-14s %-32s %s"
+            % (i, juror.get("assigned_model", "any"), str(juror.get("archetype", ""))[:32], juror.get("name", ""))
+        )
+    if not roster:
+        print("  note: no --models roster was supplied at init; every seat uses the harness default.")
+    elif len(roster) == 1:
+        print("  warning: only one model family in the roster - no cross-vendor independence.")
+    return 0
+
+
 def main(argv=None):
     p = argparse.ArgumentParser(prog="court.py")
     sub = p.add_subparsers(dest="cmd")
@@ -1983,6 +2148,7 @@ def main(argv=None):
     pi.add_argument("--tpr", type=float, default=DEFAULT_TPR)
     pi.add_argument("--tnr", type=float, default=DEFAULT_TNR)
     pi.add_argument("--rho-floor", type=float, default=DEFAULT_RHO_FLOOR)
+    pi.add_argument("--models", default="", help="comma-separated model families spread round-robin across the panel")
 
     for name in ("prompts", "check"):
         sp = sub.add_parser(name)
@@ -1993,6 +2159,15 @@ def main(argv=None):
     pv.add_argument("--file", help="blueprint.json path (default: the active run's)")
     pv.add_argument("--fetch", action="store_true", help="also request each source URL (network opt-in)")
     pv.add_argument("--timeout", type=float, default=10.0, help="per-URL timeout in seconds (default: 10)")
+    po = sub.add_parser("outcome", help="record a run's real-world outcome for calibration")
+    po.add_argument("--run", help="run id or path (default: the active run)")
+    po.add_argument("--truth", required=True, choices=["true", "false"], help="was the proposition actually true?")
+    po.add_argument("--note", default="")
+    sub.add_parser("calibration", help="historical Brier/accuracy report from recorded outcomes")
+    pg = sub.add_parser("gate", help="CI decision gate over the active run's tally")
+    pg.add_argument("--fail-on", default="UNWARRANTED,INSUFFICIENT_RECORD,MISTRIAL_NO_QUORUM")
+    pg.add_argument("--min-posterior", type=float)
+    sub.add_parser("roster", help="show the panel's model-family assignment")
 
     args = p.parse_args(argv)
     if not args.cmd:
@@ -2007,6 +2182,10 @@ def main(argv=None):
         "tally": cmd_tally,
         "render": cmd_render,
         "verify-sources": cmd_verify_sources,
+        "outcome": cmd_outcome,
+        "calibration": cmd_calibration,
+        "gate": cmd_gate,
+        "roster": cmd_roster,
     }[args.cmd](args) or 0
 
 

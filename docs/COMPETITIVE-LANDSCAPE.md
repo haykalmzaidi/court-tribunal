@@ -139,11 +139,11 @@ Star counts are a popularity signal, not a quality signal, and they are a snapsh
 
 | Front | Leader(s) | Gap to COURT |
 |---|---|---|
-| True cross-vendor model diversity | karpathy/llm-council, 0xNyk, ai-jury, council-ai.app, llmcouncil.ai, Suprmind | COURT runs on one host model; panel hints help only when the harness supports per-agent models |
+| True cross-vendor model diversity | karpathy/llm-council, 0xNyk, ai-jury, council-ai.app, llmcouncil.ai, Suprmind | COURT now assigns seats across a declared model roster (`--models`, `roster`); it still cannot call other vendors itself |
 | Hard external verification | Imbad0202 (citation API gate), ilyautov (verbatim quote verification), mattferry (fabrication refutation) | COURT now audits provenance structurally and can check URL reachability, but does not verify that a source supports its claim |
-| Empirical calibration on real data | RoPoLL, truth-serum-debate, llmcouncil.ai, voteworth | COURT's benchmark is synthetic with known truth; no labeled human benchmark yet |
+| Empirical calibration on real data | RoPoLL, truth-serum-debate, llmcouncil.ai, voteworth | COURT now has an outcome ledger (`outcome`, `calibration`); no labeled dataset exists yet |
 | Robust geometry | RoPoLL (geometric median, 1/2 breakdown) | COURT now reports a RoPoLL-style robust center as a diagnostic, but the verdict still uses the mean |
-| Production integrations | council-ai.app (RAG, MCP), Suprmind (knowledge graph, DVE), deployhq/ai-jury (CI gating) | COURT has CI for its own tests, not PR/decision gating or hosted RAG |
+| Production integrations | council-ai.app (RAG, MCP), Suprmind (knowledge graph, DVE), deployhq/ai-jury (CI gating) | COURT now has a CI decision gate (`gate`); no hosted RAG or MCP |
 | Community and distribution | Imbad0202 (61k stars), karpathy (27.8k), microsoft/autogen (62k) | COURT is new (0 stars at verification time) |
 
 ## 6. What this research changed in the engine
@@ -151,6 +151,9 @@ Star counts are a popularity signal, not a quality signal, and they are a snapsh
 - **RoPoLL-style robust evidence center**: `tally.json` now reports the median and trimmed-mean log-odds delta plus a robust posterior, with a 1/2 breakdown point against one-sided outlier reviewers. The verdict remains the calibrated mean; the robust center is a visible cross-check.
 - **`court.py verify-sources`**: a deterministic provenance audit of `blueprint.json` (required fields, duplicate/non-web URLs, methodology lists, disclosed `[UNVERIFIED-NO-WEB]` gaps) with an explicit `--fetch` opt-in for live URL reachability.
 - **Model-diversity plumbing**: each synthesized panel seat can carry a `model_family_hint`, and the skill instructs spreading jurors across model families when the harness allows it.
+- **Model roster** (`init --models`, `court.py roster`): balanced round-robin assignment of panel seats across model families, recorded per seat and injected into jury briefs.
+- **Outcome ledger** (`court.py outcome`, `court.py calibration`): a run's real-world truth is recorded and Brier/accuracy are reported over time - the path from a synthetic benchmark to a real labeled calibration set.
+- **Decision gate** (`court.py gate`): exit code 2 on failing verdicts or a minimum posterior, for CI and merge blocking.
 - **Calibration evidence**: `tests/test_calibration.py` and `benchmarks/calibrate.py` measure the math instead of asserting it.
 
 ## 7. The "defeat every rival" standard
@@ -163,10 +166,10 @@ No repository wins every axis at once, and claiming otherwise would be exactly t
 | Legal procedure and record artifact | **Lead** - no verified rival implements the full layer |
 | Zero-key, local, MIT usability | **Lead** versus hosted councils |
 | Math robustness | **Parity with the literature** - RoPoLL center added; proofs remain theirs |
-| Real-data calibration | **Behind** - synthetic benchmark only |
-| Cross-vendor diversity | **Behind** - harness-dependent |
+| Real-data calibration | **Path built** - outcome ledger and historical report; still no labeled data |
+| Cross-vendor diversity | **Mechanism built** - roster assignment and brief hints; actual diversity depends on the harness |
 | Deterministic claim verification | **Behind** - provenance audit, not claim entailment |
-| Product surface (RAG/MCP/UI) | **Behind** hosted products by design |
+| Product surface (RAG/MCP/UI) | **Behind** hosted products by design; a CI gate now exists |
 | Community | **Behind** - early |
 
 To hold this position: keep the math tests green, run the benchmark in CI, add real labeled calibration data when available, and prefer model diversity whenever the harness permits it. A rival is "defeated" on a front when a user choosing between us on that front has a documented reason to choose COURT - not when a table says so.

@@ -170,6 +170,8 @@ Read honestly: decorrelation cuts Brier error by roughly a third when reviewers 
 
 Run it yourself: `python benchmarks/calibrate.py`.
 
+**Cross-vendor panels and historical calibration.** `init --models claude,gpt,gemini` spreads the panel's seats round-robin across model families and records each assignment (`court.py roster`). Because a verdict can later be checked against reality, `court.py outcome --run <id> --truth true|false` records what actually happened and `court.py calibration` reports Brier score and accuracy over time - the path from a synthetic benchmark to a real labeled calibration set. `court.py gate` turns the tally into a CI-friendly exit code for merges and decisions.
+
 ## Standards of proof
 
 Pick `--standard` to match the stakes, or let the engine choose.
@@ -220,6 +222,17 @@ python .court/docket_gen.py .court/<run-id>
 # Audit blueprint provenance (offline; --fetch also checks each source URL live)
 python .opencode/skills/court/court.py verify-sources
 python .opencode/skills/court/court.py verify-sources --file .court/<run-id>/blueprint.json --fetch
+
+# Spread panel seats across model families, then inspect the assignment
+python .opencode/skills/court/court.py init --case-file .court/case.md --models claude,gpt,gemini
+python .opencode/skills/court/court.py roster
+
+# Record what actually happened, then measure calibration over time
+python .opencode/skills/court/court.py outcome --run <run-id> --truth true
+python .opencode/skills/court/court.py calibration
+
+# Block a merge or decision when a run fails (exit code 2)
+python .opencode/skills/court/court.py gate --fail-on UNWARRANTED --min-posterior 0.55
 ```
 
 `init` also accepts `--panel-file`, `--domain`, `--seed`, `--tpr`, `--tnr`, and `--rho-floor`. See [`docs/FLAGS.md`](docs/FLAGS.md) for every flag and phase, and [`docs/CASE-FORMAT.md`](docs/CASE-FORMAT.md) for the case record schema.
