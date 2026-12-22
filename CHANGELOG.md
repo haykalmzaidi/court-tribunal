@@ -6,6 +6,9 @@ All notable changes to this project are documented here. Format follows [Keep a 
 
 ### Added
 
+- **Math calibration suite** (`tests/test_calibration.py`): known-answer and invariance tests for Jacobi eigenvalues, Kish `N_eff`/eigen rank/CorrFilter, Prelec BTS, Jain asymmetric TPR/TNR posterior, and ballot parsing.
+- **Synthetic calibration benchmark** (`benchmarks/calibrate.py`): deterministic ground-truth panels comparing raw voting, naive Bayes, and the decorrelated posterior (Brier, log loss, ECE), with CI invariant checks.
+- **Model-diversity hint**: the Discovery panel schema now emits a `model_family_hint` per seat, and the skill instructs agents to spread jurors across model families when the harness allows per-subagent models.
 - **Universal domain engine**: the same tribunal spans law, science, mathematics, linguistics, history, medicine, engineering, economics, and applied trades.
 - **Web-researched discovery blueprint** (`blueprint.json`) with explicit `[UNVERIFIED-NO-WEB]` gaps instead of training-prior guesses.
 - **Dynamic jury synthesis** (`panel.json`) from epistemic archetypes bound to case-specific specialties.

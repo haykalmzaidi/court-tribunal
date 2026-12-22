@@ -793,6 +793,7 @@ def brief_text(state, phase, job):
             '    "name": "The <Specific Specialist / Standpoint>",\n'
             '    "archetype": "<Archetype Name from jurors.json>",\n'
             '    "domain": "<Exact micro-discipline or affected group>",\n'
+            '    "model_family_hint": "<Preferred model family for this lens if the harness allows per-agent models (e.g. claude, gpt, gemini, local), or any>",\n'
             '    "lens": "2-sentence orthogonal mandate specifying exact quantitative/qualitative/construct-bridge check.",\n'
             '    "falsification_focus": "<Single sharpest way this lens could refute or qualify a sub-claim>"\n'
             "  }\n"

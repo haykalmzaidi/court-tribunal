@@ -34,6 +34,8 @@ court.py render ──► VERDICT.md (+ docket_gen.py ──► docket.html)
 | `.opencode/skills/court/court.py` | Trial engine (stdlib only) |
 | `.opencode/skills/court/jurors.json` | Epistemic archetypes, knowledge taxonomy, synthesis rules |
 | `.court/docket_gen.py` | Offline HTML renderer for a run folder (stdlib only) |
+| `benchmarks/calibrate.py` | Synthetic ground-truth audit of the correlation/Bayes/BTS math |
+| `tests/test_calibration.py` | Known-answer and invariance tests for that math |
 | `AGENTS.md` | Always-on agent rules shared by every tool |
 | `install.py` | Copies the complete skill into a tool's skill directory |
 
@@ -107,6 +109,15 @@ The CSS is deliberately austere: black ink on white paper, serif type, square co
 - `docket_gen.py` maps legal phase and role labels to review equivalents at render time.
 
 Internal job ids and file names (`opening/prosecution.md`, `jury/juror-01.md`) are stable plumbing and are deliberately never renamed, so existing runs keep working. Only the displayed vocabulary changes.
+
+## Calibration audit
+
+The math is tested at two levels:
+
+- **`tests/test_calibration.py`** - known-answer and invariance tests: analytic Jacobi eigenvalues, Kish bounds, collapse under identical reasoning, BTS neutrality, Bayesian monotonicity/asymmetry/frame penalties, and ballot parsing.
+- **`benchmarks/calibrate.py`** - a deterministic synthetic benchmark with known ground truth across four panel regimes (independent, correlated, sycophantic, groupthink), scoring raw vote share vs. naive Bayes vs. the decorrelated posterior (Brier, log loss, ECE). CI runs its invariant check.
+
+The benchmark is deliberately honest about the trade-off: decorrelation helps most when reviewers err together, and is conservative when they are genuinely independent. It audits the arithmetic; it does not claim to model human jurors.
 
 ## Extending
 

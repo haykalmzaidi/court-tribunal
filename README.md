@@ -148,6 +148,26 @@ The tally is not a headcount. `tally.json` exposes every number, and `VERDICT.md
 | **Frame-drift and fatal-defect audit** | Jurors who moved the goalposts, or found one decisive flaw |
 | **Minority veto and JMOL** | A well-founded minority that blocks consensus; unsupported majority overturned as a matter of law |
 
+### Does the math actually help?
+
+The claims above are audited, not just asserted:
+
+- `tests/test_calibration.py` - known-answer and invariance tests: Jacobi eigenvalues against analytic values, Kish bounds (`1 <= N_eff <= N`), collapse to one under identical reasoning, BTS neutrality when a balanced panel matches its prediction, monotonicity and asymmetry of the Bayesian update, frame-flip penalties, and ballot parsing/clamping.
+- `benchmarks/calibrate.py` - a reproducible synthetic benchmark with known ground truth. It simulates reviewer panels under four regimes and scores raw vote share, a naive independent Bayesian update, and COURT's decorrelated posterior by Brier score, log loss, and expected calibration error.
+
+One run (`--trials 400 --seed 7`, 12 reviewers):
+
+| Regime | mean N_eff | raw Brier | naive Brier | COURT Brier |
+|--------|-----------:|----------:|------------:|------------:|
+| independent | 4.35 | **0.092** | 0.112 | 0.108 |
+| correlated errors | 2.63 | 0.505 | 0.596 | **0.344** |
+| sycophantic | 3.36 | 0.264 | 0.274 | **0.147** |
+| groupthink | 1.72 | 0.741 | 0.888 | **0.500** |
+
+Read honestly: decorrelation cuts Brier error by roughly a third when reviewers err together - the failure mode it exists for - and is slightly conservative when reviewers are genuinely independent, where raw voting wins. Synthetic panels with a known truth are not human jurors: they test the arithmetic, not the psychology.
+
+Run it yourself: `python benchmarks/calibrate.py`.
+
 ## Standards of proof
 
 Pick `--standard` to match the stakes, or let the engine choose.
@@ -252,7 +272,8 @@ No. It is a theoretical educational simulator. Treat verdicts as structured, adv
   .github/copilot-instructions.md
   .court/docket_gen.py         # offline HTML docket renderer
   docs/                        # install, flags, case format, architecture, site
-  tests/                       # stdlib unittest smoke suite
+  benchmarks/calibrate.py      # synthetic calibration audit of the math
+  tests/                       # stdlib unittest smoke + calibration suites
   install.py                   # multi-tool installer
 ```
 

@@ -41,3 +41,6 @@ jobs:
 
       - name: Smoke tests
         run: python -m unittest discover -s tests -v
+
+      - name: Calibration benchmark invariants
+        run: python benchmarks/calibrate.py --trials 150 --check

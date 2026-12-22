@@ -154,6 +154,7 @@ jury (juror-01 ... juror-NN):
 Running COURT prompts jury (or COURT next) automatically binds <run>/panel.json into state.json. Jurors never see one another and must output all 9 structured fields (VERDICT, CONFIDENCE, CROWD_ENDORSE_PRED, FRAME_SHIFT, FATAL_DEFECT, OMISSIONS, REASON, DECIDING_FACT, FALSIFICATION_CRITERION).
 If any juror output is missing, re-run missing jobs once (COURT prompts jury).
 If a juror fails twice, write the single line VERDICT: NO VOTE into its output path (confirm via COURT check jury) and continue; court.py tracks quorum (MISTRIAL_NO_QUORUM if valid votes drop below half). Never fabricate a juror's vote or reasoning.
+- **Cross-vendor independence (when the harness supports it):** if you can choose a model per sub-agent, assign jurors to disjoint model families instead of stacking one family; each `panel.json` seat carries a `model_family_hint`. Same-family jurors share training priors, and the Kish `N_eff` prices that correlated error in - but real model diversity is strictly better than statistical correction alone.
 judge (judge):
 Before launching the Arbiter, COURT next executes tally(state) to compute Kish 
 N
