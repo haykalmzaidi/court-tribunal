@@ -1,0 +1,3 @@
+User-agent: *
+Allow: /
+Sitemap: https://muslim1446.github.io/court-tribunal/sitemap.xml

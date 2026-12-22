@@ -1,34 +1,80 @@
-# COURT
+# COURT - Epistemology-First AI Tribunal & Anti-Sycophancy LLM Council
 
-**An epistemology-first, anti-sycophancy AI tribunal.**
+**Put real cases, ideas, papers, and high-stakes decisions on trial - with zero API keys, zero dependencies, and mathematical anti-sycophancy.**
 
-*Real cases in. Adversarial jury out. Every claim on the docket.*
+*Real inputs in. Researched adversarial jury out. Every claim on the docket.*
 
 ![License: MIT](https://img.shields.io/badge/license-MIT-000000.svg)
 ![Python 3.10+](https://img.shields.io/badge/python-3.10%2B-000000.svg)
+![Dependencies: stdlib only](https://img.shields.io/badge/deps-stdlib%20only-000000.svg)
+![API Keys: none](https://img.shields.io/badge/api%20keys-none-000000.svg)
 ![Agent Skill](https://img.shields.io/badge/agent%20skill-SKILL.md-000000.svg)
-![Works with OpenCode, Claude Code, Codex, Cursor, Gemini CLI](https://img.shields.io/badge/works%20with-OpenCode%20%7C%20Claude%20Code%20%7C%20Codex%20%7C%20Cursor%20%7C%20Gemini%20CLI-000000.svg)
+![Works with Claude Code, Codex, OpenCode, Cursor, Gemini CLI, Copilot](https://img.shields.io/badge/works%20with-Claude%20Code%20%7C%20Codex%20%7C%20OpenCode%20%7C%20Cursor%20%7C%20Gemini%20CLI%20%7C%20Copilot-000000.svg)
+
+[Quick Start](#quick-start) | [Comparison](#how-court-compares-to-llm-councils-and-court-skill) | [Sample Verdict](#sample-output-open-research-synthesis) | [Math](#the-mathematics) | [CLI](#cli) | [FAQ](#frequently-asked-questions) | [Docs](https://muslim1446.github.io/court-tribunal/)
 
 ---
 
-COURT is an [Agent Skill](https://platform.claude.com/docs/en/agents-and-tools/agent-skills/overview) that turns a capable AI agent into a full tribunal. Give it a real case, a scientific question, a paper, a dataset, a business proposition, or a legal dispute, and it runs a five-phase adversarial trial: **discovery, opening, rebuttal, a multidisciplinary jury synthesized for the matter, and a presiding arbiter**. What comes back is a calibrated verdict, the complete written record, and a self-contained HTML docket you can read offline.
+COURT is a free, MIT-licensed [Agent Skill](https://platform.claude.com/docs/en/agents-and-tools/agent-skills/overview) (`SKILL.md`) that turns your existing AI coding agent into a five-phase adversarial tribunal: **discovery, opening, rebuttal, a dynamically synthesized multidisciplinary jury, and a presiding arbiter**. What comes back is a calibrated verdict, the complete plain-file written record, and a self-contained offline HTML court docket.
 
-It works anywhere an agent can read a `SKILL.md` or an `AGENTS.md`: OpenCode, Claude Code, Codex, Cursor, Gemini CLI, GitHub Copilot, and compatible tools. You may know this pattern as an AI court simulator, an LLM jury, a multi-agent tribunal, or adversarial deliberation. COURT is the full pipeline.
+Works anywhere an agent reads `SKILL.md` or `AGENTS.md`: **Claude Code, Codex, OpenCode, Cursor, Gemini CLI, GitHub Copilot**, and compatible tools. If you are looking for an **AI court simulator**, **LLM jury**, **LLM council alternative**, **multi-agent debate engine**, or **anti-sycophancy skill**, COURT runs the full pipeline locally using only the Python standard library - no extra subscriptions, no API keys, and no network calls from the engine itself.
 
 No fictional cases. No vibes-based verdicts. No jury that agrees just because the room does.
 
+## How COURT compares to LLM councils and `court-skill`
+
+| Capability | Single LLM Chat | Persona-Only Jury (`court-skill`) | API-Key Multi-Model Councils | **COURT v2.0** |
+|---|---|---|---|---|
+| API key / extra billing required | No | No | Yes (OpenRouter / multi-provider) | **No (runs inside your active agent)** |
+| Supported agents | One chat UI | Primarily Claude Code | CLI / MCP / Web app | **Claude Code, Codex, OpenCode, Cursor, Gemini CLI, Copilot, `AGENTS.md`** |
+| Jury composition | 1 model | Fixed 12 personas | 3-5 fixed models | **Dynamic orthogonal jury synthesized per case from epistemic archetypes** |
+| Live-researched methodology | No | No | No | **Yes (`blueprint.json` with `[UNVERIFIED-NO-WEB]` gap tags)** |
+| Correlated-error decorrelation | No | No | No | **Yes (Kish `N_eff`, eigen-effective rank, CorrFilter `alpha(S)`)** |
+| Agreeableness / crowd-sycophancy math | No | No | Majority / Borda vote | **Yes (Jain asymmetric TPR/TNR log-odds + Prelec BTS + veto/JMOL)** |
+| Open scientific research synthesis | Ad-hoc | Binary guilty/not guilty | Debate summary | **Yes (`CONDITIONAL_SYNTHESIS` + construct-match audit)** |
+| Unrepresented / informal user mode | No | No | No | **Yes (Simulated Registrar + Bilateral Counsel + preservation checklist)** |
+| Dependencies & offline audit trail | Cloud only | Markdown + Python | API SDKs / server | **Python 3.10+ stdlib only + plain `.md`/`.json` + offline `docket.html`** |
+
 ## Why another AI "judge"?
 
-Ask one model whether an idea is sound and you will usually get agreement in a confident tone. Wrap the same model in twelve personas and it helps less than it looks: the jurors share the same training priors, so their mistakes are correlated, and a correlated jury is one juror with twelve votes.
+Ask one model whether an idea or claim is sound and you will usually get agreement in a confident tone. Wrap the same model in twelve personas and it helps less than it looks: the jurors share the same training priors, so their mistakes are correlated, and a correlated jury is one juror with twelve votes.
 
 COURT attacks that on four fronts:
 
 1. **Correlated juries.** Votes are decorrelated before they are counted: Kish effective sample size, eigen-effective rank, and a correlation-filter support ratio determine how much independent evidence a panel actually provides.
-2. **Agreeableness asymmetry.** Models say yes far more readily than they say no. An asymmetric sensitivity/specificity model (Jain TPR/TNR log-odds correction) penalizes that asymmetry instead of trusting the raw headcount.
+2. **Agreeableness asymmetry.** Models say yes far more readily than they say no. An asymmetric sensitivity/specificity model (Jain TPR/TNR log-odds correction) penalizes that asymmetry instead of trusting raw headcount.
 3. **Omitted variables.** Transformer narratives read coherently by leaving things out. Dedicated omission, boundary-condition, conservation, incentive, and formal-consistency archetypes hunt specifically for what the record does *not* say.
 4. **First-person advocacy.** The whole conversation is neutralized into a third-person case record before trial, so the tribunal never inherits the proponent's framing, urgency, or flattering adjectives.
 
 Then the legal layer does what courts do: the proponent carries the burden of production and persuasion, a calibrated standard of proof applies, questions of Fact, Method, and Law stay separated, admissibility is gatekept, and unsupported consensus can be overturned as a matter of law (JMOL).
+
+## Sample output (open-research synthesis)
+
+<details>
+<summary><strong>Click to inspect a real redacted run: <code>CONDITIONAL_SYNTHESIS</code> (12-reviewer scientific review)</strong></summary>
+
+<br>
+
+**Question:** Whether psychological, neuroscientific, and HCI evidence supports the claim that others do not meaningfully attend to or care about a person's social-media activity or absence.
+
+**Mode:** `universal` / `open_research` | **Standard:** `exploratory` | **Blueprint web-verified:** `True`
+
+| Metric | Value | Epistemic Meaning |
+|---|---|---|
+| Calibrated Posterior Warrant | **50.0%** (req >= 50.0%) | Prior 50% adjusted for asymmetric TPR/TNR & dependence |
+| Effective Independent Votes (`N_eff`) | **2.53** Kish / **5.19** Eigen (of 12) | Ceiling `1 / rho_bar ~= 2.9`; mean overlap `rho_bar = 0.341` |
+| CorrFilter Support Ratio `alpha(S)` | W: 0.00 / C: 1.59 / U: 0.00 / I: 0.00 | Redundancy-discounted faction strength |
+| Prelec BTS Crowd Sycophancy Check | Pred AI Agree: 39% vs Actual W: 0% | `I_war = -2.298`, `I_rej = +0.444` |
+| Gatekeeper / Veto Audit | Fatal Defects: 0 (Veto=False) | Frame Flips: 0 | JMOL Override: False |
+
+**Bottom-line synthesis:** Instead of flattening nuance into a generic "yes" or "no," all 12 independent reviewers returned `CONDITIONAL`:
+- **S1 Attention (`CONDITIONAL`):** Broadcast exposure is broad and underestimated (Bernstein et al., CHI 2013, 222k users: ~61% monthly reach vs 27% user guesses), though reach is not attention or caring.
+- **S2 Valuation (`CONDITIONAL` / `OPEN`):** Close-friend likes track maintenance while acquaintance likes track reciprocity (Stsiampkouskaya et al., 2023); inner-circle valuation of absence remains unmeasured.
+- **S3 Consequence (`OPEN`):** Active exclusion studies (Tobin et al., 2015; Eisenberger et al., 2003) measure the *excluded* person's distress, not third-party caring after voluntary departure.
+- **S4 Measurement sensitivity (`REFUTED`):** Passive sensing (median N=52) and neuroscience power (8-31%, Button et al., 2013) plus replication shrinkage (OSC 2015) limit inferring internal caring from logs.
+
+Full plain-file record generated locally inside `.court/<run-id>/` alongside a read-only offline `docket.html`.
+</details>
 
 ## The five phases
 
@@ -46,20 +92,20 @@ The jury is not a static cast of characters. Each archetype (Popperian falsifica
 
 Everything is written inside `.court/` in the working directory; nothing else is touched.
 
-```
+```text
 .court/<run-id>/
-├── case.md                 # neutralized, third-person case record
-├── state.json              # trial state (jury, standard, posture, phase)
-├── blueprint.json          # web-researched domain methodology
-├── panel.json              # synthesized jury for this matter
-├── discovery/gatekeeper.md
-├── opening/{prosecution,defense}.md
-├── rebuttal/{prosecution,defense}.md
-├── jury/juror-01.md …      # one independent opinion per juror
-├── judge/judge.md
-├── tally.json              # the calibration numbers
-├── VERDICT.md              # rendered ruling
-└── docket.html             # offline, read-only docket mirror
+  case.md                 # neutralized, third-person case record
+  state.json              # trial state (jury, standard, posture, phase)
+  blueprint.json          # web-researched domain methodology
+  panel.json              # synthesized jury for this matter
+  discovery/gatekeeper.md
+  opening/{prosecution,defense}.md
+  rebuttal/{prosecution,defense}.md
+  jury/juror-01.md ...    # one independent opinion per juror
+  judge/judge.md
+  tally.json              # the calibration numbers
+  VERDICT.md              # rendered ruling
+  docket.html             # offline, read-only docket mirror
 ```
 
 The plain files are the source of truth. `docket.html` is a sidecar view, regenerated from them by `.court/docket_gen.py`.
@@ -68,17 +114,25 @@ The plain files are the source of truth. `docket.html` is a sidecar view, regene
 
 The skill is a complete folder: `SKILL.md` plus `court.py` and `jurors.json`. Install the whole folder, never just the markdown.
 
+```bash
+git clone https://github.com/muslim1446/court-tribunal.git
+cd court-tribunal
+
+# Install globally for OpenCode, Claude Code, and Codex at once
+python install.py --tool all --scope global
+```
+
 | Tool | Loads from | Invoke | Setup |
 |------|-----------|--------|-------|
-| **OpenCode** | `.opencode/skills/`, plus `.claude/skills/` and `.agents/skills/` | `/court` | Already wired in this repo. Global: `python install.py --tool opencode --scope global` |
-| **Claude Code** | `.claude/skills/` | `/court` | `python install.py --tool claude --scope global` (or project scope) |
+| **OpenCode** | `.opencode/skills/`, plus `.claude/skills/` and `.agents/skills/` | `/court` | Wired in this repo. Global: `python install.py --tool opencode --scope global` |
+| **Claude Code** | `.claude/skills/` | `/court` | `python install.py --tool claude --scope global` (or `--scope project`) |
 | **Codex** | `.agents/skills/`, `AGENTS.md` | `$court` | `python install.py --tool codex --scope global` |
-| **Cursor** | `AGENTS.md`, `.cursor/rules/` | Ask for it | Open the repo; the rule in `.cursor/rules/court.mdc` points at the skill |
-| **Gemini CLI** | `GEMINI.md` (and `AGENTS.md` if configured) | Ask for it | `GEMINI.md` is provided; add `AGENTS.md` to `context.fileName` if you want the full rules |
+| **Cursor** | `AGENTS.md`, `.cursor/rules/` | Ask for it | Open the repo; `.cursor/rules/court.mdc` points at the skill |
+| **Gemini CLI** | `GEMINI.md` (and `AGENTS.md` if configured) | Ask for it | `GEMINI.md` is provided; add `AGENTS.md` to `context.fileName` for full rules |
 | **GitHub Copilot** | `.github/copilot-instructions.md`, `AGENTS.md` | Ask for it | Open the repo in agent mode |
 | **Anything else** | Whatever reads `SKILL.md` | Paste or point | Copy `.opencode/skills/court/` wherever the tool looks for skills |
 
-Claude Code, Codex, and OpenCode all use the same open **Agent Skills** format (`SKILL.md`). OpenCode additionally reads the other tools' skill folders for compatibility, so one installation often serves several tools.
+Full installation and troubleshooting notes: [`docs/INSTALL.md`](docs/INSTALL.md).
 
 ## The mathematics
 
@@ -86,9 +140,9 @@ The tally is not a headcount. `tally.json` exposes every number, and `VERDICT.md
 
 | Mechanism | What it corrects |
 |-----------|------------------|
-| **Kish effective sample size** | Correlated jurors: `N_eff = N / (1 + (N − 1) · ρ̄)` |
+| **Kish effective sample size** | Correlated jurors: `N_eff = N / (1 + (N - 1) * rho_bar)` |
 | **Eigen-effective rank** | One dominant opinion masquerading as many |
-| **CorrFilter support ratio α(S)** | Redundancy-discounted strength of each faction |
+| **CorrFilter support ratio `alpha(S)`** | Redundancy-discounted strength of each faction |
 | **Jain asymmetric TPR/TNR log-odds** | Models that say "yes" far more reliably than "no" |
 | **Prelec Bayesian Truth Serum** | Crowd sycophancy: predicted vs. actual agreement |
 | **Frame-drift and fatal-defect audit** | Jurors who moved the goalposts, or found one decisive flaw |
@@ -112,7 +166,7 @@ Pick `--standard` to match the stakes, or let the engine choose.
 | `--mode` | `auto`, `legal`, `universal` | Real legal dispute vs. any other real-world discipline |
 | `--inquiry` | `auto`, `adjudication`, `open_research` | Adjudicate a claim, or synthesize an open research question |
 | `--posture` | `auto`, `formal`, `informal` | Compiled dossier vs. an ordinary, unrepresented user's account |
-| `--jury N` | 3–12 | Panel size (12 by default); `--quick` uses 6 |
+| `--jury N` | 3-12 | Panel size (12 by default); `--quick` uses 6 |
 
 In `informal` posture the tribunal also activates a **Simulated Court Registrar** (forum routing, limitation audit, evidence-preservation roadmap) and **Simulated Bilateral Counsel**, without ever fabricating missing facts.
 
@@ -140,7 +194,7 @@ python .opencode/skills/court/court.py render
 python .court/docket_gen.py .court/<run-id>
 ```
 
-`init` also accepts `--panel-file`, `--domain`, `--seed`, `--tpr`, `--tnr`, and `--rho-floor`. See [`docs/FLAGS.md`](docs/FLAGS.md) for every flag and phase.
+`init` also accepts `--panel-file`, `--domain`, `--seed`, `--tpr`, `--tnr`, and `--rho-floor`. See [`docs/FLAGS.md`](docs/FLAGS.md) for every flag and phase, and [`docs/CASE-FORMAT.md`](docs/CASE-FORMAT.md) for the case record schema.
 
 ## Domains
 
@@ -155,38 +209,59 @@ The same engine, unchanged, spans the full space of real-world questions:
 
 Discovery is required to research the governing standards live instead of guessing them from training weights. Unreachable items stay visibly tagged `[UNVERIFIED-NO-WEB]`.
 
+## Frequently asked questions
+
+### What is the difference between COURT and `court-skill`?
+COURT descends from the MIT-licensed [`court-skill`](https://github.com/alexyc9381/court-skill) by Alex Chen and keeps the core adversarial trial idea, then upgrades it into a universal multi-domain tribunal with live web-researched `blueprint.json` standards, dynamically synthesized epistemic juror panels, Kish/eigen/CorrFilter decorrelation, Jain asymmetric TPR/TNR calibration, Prelec Bayesian Truth Serum scoring, open-research `CONDITIONAL_SYNTHESIS`, unrepresented `informal` posture, an offline HTML docket, and multi-tool packaging beyond Claude Code.
+
+### Is COURT a free LLM council alternative with no API key?
+Yes. Unlike hosted or OpenRouter-based LLM councils that require extra API keys and per-call billing, COURT runs inside whichever coding agent you already use (Claude Code, Codex, OpenCode, Cursor, Gemini CLI, GitHub Copilot) using only the Python 3.10+ standard library.
+
+### How does COURT prevent LLM and Claude Code sycophancy?
+It targets four root causes at once: neutralizing first-person framing into a third-person record, isolating jurors so they cannot anchor on one another, correcting correlated errors via Kish `N_eff` / eigen-effective rank / CorrFilter, and applying Jain asymmetric TPR/TNR log-odds plus Prelec Bayesian Truth Serum and fatal-defect vetoes/JMOL so agreeableness bias cannot pass unsupported consensus.
+
+### Can COURT evaluate non-legal scientific, engineering, or business claims?
+Yes. Pass `--mode universal` (or leave `--mode auto`). For open research questions without a pre-compiled dossier, `--inquiry open_research` shifts the research burden onto Discovery, strips all courtroom jargon, audits construct validity, and emits `CONDITIONAL_SYNTHESIS` instead of forcing a false binary verdict.
+
+### Does the Python engine send my case data to external servers?
+No. `court.py`, `docket_gen.py`, and `install.py` are stdlib-only and make zero network calls; trial records stay local in git-ignored `.court/<run-id>/`. Only your host agent performs web research during Discovery if your tool has web access enabled. See [`SECURITY.md`](SECURITY.md).
+
+### Is COURT legal advice?
+No. It is a theoretical educational simulator. Treat verdicts as structured, adversarial second opinions - never as binding legal, medical, or financial advice.
+
 ## Repository map
 
-```
+```text
 .
-├── AGENTS.md                    # universal agent rules (OpenCode, Codex, Cursor, Copilot)
-├── CLAUDE.md                    # Claude Code entrypoint
-├── GEMINI.md                    # Gemini CLI entrypoint
-├── .opencode/
-│   ├── commands/
-│   │   ├── court.md             # /court standing directives
-│   │   └── LOBBY.MD             # simulation scope, ethics, docket formatting
-│   └── skills/court/
-│       ├── SKILL.md             # the skill protocol (canonical)
-│       ├── court.py             # trial engine: state, prompts, calibration, render
-│       └── jurors.json          # epistemic archetypes and taxonomy
-├── .claude/skills/court/         # Claude Code entrypoint (thin)
-├── .agents/skills/court/         # Codex entrypoint (thin)
-├── .cursor/rules/court.mdc       # Cursor rule (thin)
-├── .github/copilot-instructions.md
-├── .court/docket_gen.py         # offline HTML docket renderer
-├── docs/                        # install, flags, architecture, publishing
-├── tests/                       # stdlib unittest smoke suite
-└── install.py                   # multi-tool installer
+  AGENTS.md                    # universal agent rules (OpenCode, Codex, Cursor, Copilot)
+  CLAUDE.md                    # Claude Code entrypoint
+  GEMINI.md                    # Gemini CLI entrypoint
+  .opencode/
+    commands/
+      court.md                 # /court standing directives
+      LOBBY.MD                 # simulation scope, ethics, docket formatting
+    skills/court/
+      SKILL.md                 # the skill protocol (canonical)
+      court.py                 # trial engine: state, prompts, calibration, render
+      jurors.json              # epistemic archetypes and taxonomy
+  .claude/skills/court/        # Claude Code entrypoint (thin)
+  .agents/skills/court/        # Codex entrypoint (thin)
+  .cursor/rules/court.mdc      # Cursor rule (thin)
+  .github/copilot-instructions.md
+  .court/docket_gen.py         # offline HTML docket renderer
+  docs/                        # install, flags, case format, architecture, site
+  tests/                       # stdlib unittest smoke suite
+  install.py                   # multi-tool installer
 ```
 
 ## Lineage and credits
 
 COURT descends from the MIT-licensed [court-skill](https://github.com/alexyc9381/court-skill) by **Alex Chen** ([@nocodealex](https://chen.media)), and extends it into a universal, multi-domain tribunal engine with web-researched blueprints, dynamic jury synthesis, asymmetric Bayesian calibration, and an offline docket. The original copyright notice is preserved in [`LICENSE`](LICENSE). All later contributions are credited to the COURT authors.
 
-## Contributing
+## Contributing & documentation
 
-Issues and pull requests are welcome. The engine is deliberately dependency-free (Python standard library only), and the plain files are the source of truth. Read [`CONTRIBUTING.md`](CONTRIBUTING.md) before opening a PR.
+- [Documentation site](https://muslim1446.github.io/court-tribunal/) | [Install guide](docs/INSTALL.md) | [CLI flags](docs/FLAGS.md) | [Case format](docs/CASE-FORMAT.md) | [Architecture](docs/ARCHITECTURE.md) | [Changelog](CHANGELOG.md) | [Security](SECURITY.md)
+- Issues and PRs are welcome (Python stdlib only; plain files remain the source of truth). Read [`CONTRIBUTING.md`](CONTRIBUTING.md) first.
 
 ## License
 

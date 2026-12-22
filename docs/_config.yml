@@ -1,0 +1,21 @@
+title: "COURT - Epistemology-First AI Tribunal & Anti-Sycophancy LLM Council"
+description: "Free, MIT-licensed Agent Skill (SKILL.md) for adversarial multi-agent deliberation with Kish decorrelation, Jain asymmetric TPR/TNR Bayesian calibration, Prelec BTS, and an offline court docket. Works with Claude Code, Codex, OpenCode, Cursor, Gemini CLI, and GitHub Copilot."
+url: "https://muslim1446.github.io"
+baseurl: "/court-tribunal"
+lang: en
+repository: muslim1446/court-tribunal
+markdown: kramdown
+kramdown:
+  input: GFM
+plugins:
+  - jekyll-seo-tag
+  - jekyll-sitemap
+  - jekyll-relative-links
+exclude:
+  - PUBLISHING.md
+defaults:
+  - scope:
+      path: ""
+    values:
+      layout: default
+      image: /assets/social-preview.png
