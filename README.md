@@ -17,7 +17,7 @@
 
 COURT is a free, MIT-licensed [Agent Skill](https://platform.claude.com/docs/en/agents-and-tools/agent-skills/overview) (`SKILL.md`) that turns your existing AI coding agent into a five-phase adversarial tribunal: **discovery, opening, rebuttal, a dynamically synthesized multidisciplinary jury, and a presiding arbiter**. What comes back is a calibrated verdict, the complete plain-file written record, and a self-contained offline HTML court docket.
 
-Works anywhere an agent reads `SKILL.md` or `AGENTS.md`: **Claude Code, Codex, OpenCode, Cursor, Gemini CLI, GitHub Copilot**, and compatible tools. If you are looking for an **AI court simulator**, **LLM jury**, **LLM council alternative**, **multi-agent debate engine**, or **anti-sycophancy skill**, COURT runs the full pipeline locally using only the Python standard library - no extra subscriptions, no API keys, and no network calls from the engine itself.
+Works anywhere an agent reads `SKILL.md` or `AGENTS.md`: **Claude Code, Codex, OpenCode, Cursor, Gemini CLI, GitHub Copilot**, and compatible tools. If you are looking for an **AI court simulator**, **LLM jury**, **LLM council alternative**, **multi-agent debate engine**, or **anti-sycophancy skill**, COURT runs the full pipeline locally using only the Python standard library - no extra subscriptions, no API keys, and no network calls from the engine by default.
 
 No fictional cases. No vibes-based verdicts. No jury that agrees just because the room does.
 
@@ -34,6 +34,8 @@ No fictional cases. No vibes-based verdicts. No jury that agrees just because th
 | Open scientific research synthesis | Ad-hoc | Binary guilty/not guilty | Debate summary | **Yes (`CONDITIONAL_SYNTHESIS` + construct-match audit)** |
 | Unrepresented / informal user mode | No | No | No | **Yes (Simulated Registrar + Bilateral Counsel + preservation checklist)** |
 | Dependencies & offline audit trail | Cloud only | Markdown + Python | API SDKs / server | **Python 3.10+ stdlib only + plain `.md`/`.json` + offline `docket.html`** |
+
+A live-verified landscape of 60+ rivals - stars, licenses, activity - with an honest scoreboard of where COURT leads and where it trails: [`docs/COMPETITIVE-LANDSCAPE.md`](docs/COMPETITIVE-LANDSCAPE.md).
 
 ## Why another AI "judge"?
 
@@ -214,6 +216,10 @@ python .opencode/skills/court/court.py render
 
 # Refresh the offline docket for a run
 python .court/docket_gen.py .court/<run-id>
+
+# Audit blueprint provenance (offline; --fetch also checks each source URL live)
+python .opencode/skills/court/court.py verify-sources
+python .opencode/skills/court/court.py verify-sources --file .court/<run-id>/blueprint.json --fetch
 ```
 
 `init` also accepts `--panel-file`, `--domain`, `--seed`, `--tpr`, `--tnr`, and `--rho-floor`. See [`docs/FLAGS.md`](docs/FLAGS.md) for every flag and phase, and [`docs/CASE-FORMAT.md`](docs/CASE-FORMAT.md) for the case record schema.
@@ -246,7 +252,7 @@ It targets four root causes at once: neutralizing first-person framing into a th
 Yes. Pass `--mode universal` (or leave `--mode auto`). For open research questions without a pre-compiled dossier, `--inquiry open_research` shifts the research burden onto Discovery, strips all courtroom jargon, audits construct validity, and emits `CONDITIONAL_SYNTHESIS` instead of forcing a false binary verdict.
 
 ### Does the Python engine send my case data to external servers?
-No. `court.py`, `docket_gen.py`, and `install.py` are stdlib-only and make zero network calls; trial records stay local in git-ignored `.court/<run-id>/`. Only your host agent performs web research during Discovery if your tool has web access enabled. See [`SECURITY.md`](SECURITY.md).
+No, by default. `court.py`, `docket_gen.py`, and `install.py` are stdlib-only and make zero network calls unless you explicitly pass `--fetch` to `court.py verify-sources`, which only requests the source URLs already listed in your `blueprint.json`. Trial records stay local in git-ignored `.court/<run-id>/`. Only your host agent performs web research during Discovery if your tool has web access enabled. See [`SECURITY.md`](SECURITY.md).
 
 ### Is COURT legal advice?
 No. It is a theoretical educational simulator. Treat verdicts as structured, adversarial second opinions - never as binding legal, medical, or financial advice.

@@ -94,7 +94,7 @@ The CSS is deliberately austere: black ink on white paper, serif type, square co
 
 ## Design constraints
 
-1. **Standard library only.** No pip installs, no API keys, no network calls from the engine.
+1. **Standard library only.** No pip installs, no API keys; the engine is offline by default, with the single opt-in network path being `verify-sources --fetch`.
 2. **Plain files as truth.** Every artifact is human-readable and inspectable; HTML is a derived sidecar.
 3. **Deterministic where possible.** Seeds, explicit standards, and stable phase ordering make runs reproducible.
 4. **The agent argues; the engine counts.** No phase can be advanced by narrative alone - the expected files must exist.

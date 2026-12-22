@@ -144,7 +144,7 @@ Run COURT next after all waves finish to verify completion and advance.
 Phase-Specific Handling
 discovery (gatekeeper):
 The Gatekeeper MUST conduct **live web research** (zero reliance on memorized training weights for rules, formulas, quantitative metrics, qualitative rubrics, or current statutes) and produce **THREE** artifacts: `<run>/discovery/gatekeeper.md`, `<run>/blueprint.json` (web-verified sources, governing standards, role mapping, procedures/rules, quantitative & qualitative methodology, failure modes, and `[UNVERIFIED-NO-WEB]` caveats), and `<run>/panel.json` (an orthogonal $N$-juror panel aligned to the blueprint).
-Verify BOTH `<run>/blueprint.json` AND `<run>/panel.json` exist and contain valid JSON before advancing past discovery. If either is missing or corrupted, re-run gatekeeper once before continuing.
+Verify BOTH `<run>/blueprint.json` AND `<run>/panel.json` exist and contain valid JSON before advancing past discovery. If either is missing or corrupted, re-run gatekeeper once before continuing. Then run `COURT verify-sources` (add `--fetch` only when web access is available) and repair any missing provenance in `blueprint.json` before advancing.
 N
 -juror panel synthesized from jurors.json archetypes and the universal multidisciplinary taxonomy).
 Unless --panel-file was supplied to init, verify that <run>/panel.json exists and contains valid JSON before proceeding to jury. If gatekeeper omitted or corrupted panel.json, re-run gatekeeper once; only allow court.py's baseline jurors.json archetype fallback if a second attempt still fails.

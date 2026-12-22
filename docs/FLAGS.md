@@ -15,6 +15,7 @@ python .opencode/skills/court/court.py <command> [options]
 | `next` | Advance/inspect the trial; runs the tally before the judge phase |
 | `tally` | Recompute the calibrated tally for the active run |
 | `render` | Write `VERDICT.md` and print the final ruling |
+| `verify-sources` | Audit `blueprint.json` provenance; optionally check source URLs live |
 
 Phases, in strict order: `discovery` → `opening` → `rebuttal` → `jury` → `judge`.
 
@@ -77,6 +78,18 @@ python court.py render   # write <run>/VERDICT.md and print the ruling
 ```
 
 `render` requires every phase to be complete; it prints `_The Arbiter has not ruled yet._` if the judge brief is missing.
+
+## `verify-sources`
+
+```bash
+python court.py verify-sources                          # active run's blueprint.json, offline
+python court.py verify-sources --file path/to/blueprint.json
+python court.py verify-sources --fetch --timeout 10     # also request each source URL
+```
+
+Checks every `sources[]` entry for `title`, `url`, `version_or_date`, and `establishes`; rejects non-web URLs and duplicate URLs; validates the methodology lists; and requires `unverified_caveats[]` whenever `web_verified` is false. Exits `1` on any problem.
+
+`--fetch` is the engine's only network path, and it is strictly opt-in: it requests only the URLs already present in the blueprint and reports reachability (it never edits the blueprint).
 
 ## Standards of proof
 

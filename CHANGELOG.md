@@ -6,6 +6,9 @@ All notable changes to this project are documented here. Format follows [Keep a 
 
 ### Added
 
+- **RoPoLL-style robust evidence center** (`tally.json` + `VERDICT.md`): median and trimmed-mean log-odds delta plus a robust posterior, giving the tally a 1/2 breakdown point against one-sided outlier reviewers alongside the calibrated mean.
+- **`court.py verify-sources`**: a deterministic provenance audit of `blueprint.json` (required source fields, duplicate/non-web URLs, methodology lists, disclosed `[UNVERIFIED-NO-WEB]` gaps), with an explicit `--fetch` opt-in for live URL reachability. It is the engine's only network path and is off by default.
+- **Competitive landscape** (`docs/COMPETITIVE-LANDSCAPE.md`): live GitHub verification of 61 named rivals (60 resolved), hosted councils, and the 2026 aggregation literature, with a front-by-front scoreboard.
 - **Math calibration suite** (`tests/test_calibration.py`): known-answer and invariance tests for Jacobi eigenvalues, Kish `N_eff`/eigen rank/CorrFilter, Prelec BTS, Jain asymmetric TPR/TNR posterior, and ballot parsing.
 - **Synthetic calibration benchmark** (`benchmarks/calibrate.py`): deterministic ground-truth panels comparing raw voting, naive Bayes, and the decorrelated posterior (Brier, log loss, ECE), with CI invariant checks.
 - **Model-diversity hint**: the Discovery panel schema now emits a `model_family_hint` per seat, and the skill instructs agents to spread jurors across model families when the harness allows per-subagent models.

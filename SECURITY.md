@@ -29,7 +29,7 @@ In scope:
 - **Prompt injection** through case files, briefs, or tool output that hijacks the agent.
 - **Path traversal / arbitrary write** outside `.court/` caused by the engine.
 - **XSS or script injection** in the generated `docket.html` (it is meant to be safe to open offline).
-- **Data exfiltration**: the engine itself makes no network calls, so any unexpected network access is a finding.
+- **Data exfiltration**: the engine makes no network calls by default; the only network path is the explicit `verify-sources --fetch` opt-in, which requests only the source URLs already in your blueprint. Any other network access is a finding.
 - **Unsafe deserialization** or crashes on malformed JSON input.
 
 Out of scope:

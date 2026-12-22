@@ -1339,7 +1339,8 @@ def compute_bayesian_posterior(valid_rows, std_cfg, corr_diag, tpr, tnr):
     l0 = math.log(prior / (1.0 - prior))
     if not valid_rows:
         return {"prior": prior, "posterior": prior, "log_odds_post": round(l0, 4),
-                "lr_plus": 1.0, "lr_minus": 1.0, "mean_delta_ll": 0.0}
+                "lr_plus": 1.0, "lr_minus": 1.0, "mean_delta_ll": 0.0,
+                "median_delta_ll": 0.0, "trimmed_mean_delta_ll": 0.0, "posterior_robust": prior}
 
     # Asymmetric likelihood ratios accounting for LLM agreeableness bias
     lr_plus = tpr / max(1.0 - tnr, 0.01)
@@ -1364,14 +1365,27 @@ def compute_bayesian_posterior(valid_rows, std_cfg, corr_diag, tpr, tnr):
 
     m = len(valid_rows)
     mean_dl = sum(deltas) / m
+    # Robust center: RoPoLL (arXiv:2606.30931) uses the geometric median, which in
+    # one dimension is the median. It has a 1/2 breakdown point against one-sided
+    # outlier reviewers, where the arithmetic mean has none.
+    ordered = sorted(deltas)
+    mid = m // 2
+    median_dl = ordered[mid] if m % 2 else 0.5 * (ordered[mid - 1] + ordered[mid])
+    trim = m // 5
+    core = ordered[trim:m - trim] if m - 2 * trim > 0 else ordered
+    trimmed_mean_dl = sum(core) / len(core)
     n_eff = corr_diag.get("n_eff_blend", corr_diag["n_eff_kish"])
     log_odds_post = l0 + n_eff * mean_dl
-    # Safe sigmoid
-    if log_odds_post >= 0:
-        posterior = 1.0 / (1.0 + math.exp(-min(log_odds_post, 40.0)))
-    else:
-        e = math.exp(max(log_odds_post, -40.0))
-        posterior = e / (1.0 + e)
+    log_odds_robust = l0 + n_eff * median_dl
+
+    def _sigmoid(x):
+        if x >= 0:
+            return 1.0 / (1.0 + math.exp(-min(x, 40.0)))
+        e = math.exp(max(x, -40.0))
+        return e / (1.0 + e)
+
+    posterior = _sigmoid(log_odds_post)
+    posterior_robust = _sigmoid(log_odds_robust)
 
     return {
         "prior": prior,
@@ -1381,6 +1395,9 @@ def compute_bayesian_posterior(valid_rows, std_cfg, corr_diag, tpr, tnr):
         "lr_plus": round(lr_plus, 4),
         "lr_minus": round(lr_minus, 4),
         "mean_delta_ll": round(mean_dl, 4),
+        "median_delta_ll": round(median_dl, 4),
+        "trimmed_mean_delta_ll": round(trimmed_mean_dl, 4),
+        "posterior_robust": round(posterior_robust, 4),
     }
 
 
@@ -1648,6 +1665,8 @@ def render(state):
         "| CorrFilter Support Ratio $\\alpha(S)$ | %s | Redundancy-discounted faction strength |" % cf_line,
         "| Prelec BTS Crowd Sycophancy Check | Pred AI Agree: %.0f%% vs Actual W: %.0f%% | BTS $I_{\\text{war}}=%+.3f$, $I_{\\text{rej}}=%+.3f$ |"
         % (100.0 * bts.get("y_mean_crowd_pred", 0.0), 100.0 * bts["x_warranted"], bts["info_warranted"], bts["info_rejected"]),
+        "| Robust Evidence Center (RoPoLL-style GM) | Median $\\Delta$log-odds %+.3f vs Mean %+.3f | Robust posterior **%.1f%%**; a 1/2-breakdown center resists one outlier reviewer |"
+        % (bay["median_delta_ll"], bay["mean_delta_ll"], 100.0 * bay["posterior_robust"]),
         ("| Gatekeeper / Veto Audit | Fatal Defects: %d (Veto=%s) | Frame Flips: %d | JMOL Override: %s |"
          if legal_mode else
          "| Integrity / Consensus Audit | Fatal Defects: %d (Blocked=%s) | Frame Shifts: %d | Consensus Override: %s |")
@@ -1842,6 +1861,102 @@ def cmd_render(args):
     sys.stdout.write(render(state))
 
 
+def cmd_verify_sources(args):
+    """Structurally audit blueprint.json provenance; optionally check URLs live."""
+    path = args.file
+    if path:
+        path = os.path.abspath(os.path.expanduser(path))
+    else:
+        path = _abs(load_state(), "blueprint.json")
+    if not os.path.exists(path):
+        sys.exit("court: blueprint not found: %s (pass --file or open a run first)" % path)
+    try:
+        with open(path, encoding="utf-8") as f:
+            data = json.load(f)
+    except (OSError, json.JSONDecodeError) as exc:
+        sys.exit("court: invalid blueprint JSON (%s): %s" % (path, exc))
+    if not isinstance(data, dict):
+        sys.exit("court: blueprint must be a JSON object: %s" % path)
+
+    problems = []
+    sources = data.get("sources")
+    if not isinstance(sources, list) or not sources:
+        problems.append("sources[] is missing or empty - every governing rule needs provenance")
+        sources = []
+    seen = {}
+    urls = []
+    for i, src in enumerate(sources, 1):
+        label = "source #%d" % i
+        if not isinstance(src, dict):
+            problems.append("%s is not an object" % label)
+            continue
+        for key in ("title", "url", "version_or_date", "establishes"):
+            if not str(src.get(key, "")).strip():
+                problems.append("%s missing %s" % (label, key))
+        url = str(src.get("url", "")).strip()
+        if not url:
+            continue
+        if not re.match(r"^https?://", url, re.I):
+            problems.append("%s has a non-web url: %s" % (label, url))
+        elif url in seen:
+            problems.append("%s duplicates the url of source #%d: %s" % (label, seen[url], url))
+        else:
+            seen[url] = i
+            urls.append(url)
+
+    for key in ("quantitative_methodology", "qualitative_methodology"):
+        items = data.get(key)
+        if items is not None and not isinstance(items, list):
+            problems.append("%s must be a list" % key)
+        for item in items if isinstance(items, list) else []:
+            text = str(item).strip()
+            if not text:
+                problems.append("%s contains an empty item" % key)
+            elif text.count("[") != text.count("]"):
+                problems.append("%s has unbalanced tags: %s" % (key, text[:80]))
+
+    if data.get("web_verified") is False and not data.get("unverified_caveats"):
+        problems.append("web_verified is false but unverified_caveats[] is empty - gaps must be disclosed")
+
+    print("court: source audit - %s" % path)
+    print("  sources: %d (%d unique web urls)" % (len(sources), len(urls)))
+    print("  web_verified: %s" % data.get("web_verified", "unstated"))
+
+    if args.fetch:
+        import urllib.error
+        import urllib.request
+
+        ua = {"User-Agent": "court-source-audit/2.0"}
+        for url in urls:
+            code = None
+            last_err = None
+            for method in ("HEAD", "GET"):
+                try:
+                    req = urllib.request.Request(url, method=method, headers=ua)
+                    with urllib.request.urlopen(req, timeout=args.timeout) as resp:
+                        code = resp.status
+                    break
+                except urllib.error.HTTPError as exc:
+                    last_err = "HTTP %s" % exc.code
+                    if exc.code not in (403, 405):
+                        break
+                except Exception as exc:  # noqa: BLE001 - a network error is a finding, not a crash
+                    last_err = str(exc)
+                    break
+            if code is None:
+                problems.append("unreachable: %s (%s)" % (url, last_err))
+            else:
+                print("  reachable [%s] %s" % (code, url))
+
+    if problems:
+        for problem in problems:
+            print("  PROBLEM: %s" % problem)
+        print("audit: FAILED - %d problem(s)" % len(problems))
+        return 1
+    print("audit: OK")
+    return 0
+
+
 def main(argv=None):
     p = argparse.ArgumentParser(prog="court.py")
     sub = p.add_subparsers(dest="cmd")
@@ -1874,12 +1989,16 @@ def main(argv=None):
         sp.add_argument("phase", choices=PHASES)
     for name in ("next", "tally", "render"):
         sub.add_parser(name)
+    pv = sub.add_parser("verify-sources", help="audit blueprint.json provenance (offline; --fetch checks URLs)")
+    pv.add_argument("--file", help="blueprint.json path (default: the active run's)")
+    pv.add_argument("--fetch", action="store_true", help="also request each source URL (network opt-in)")
+    pv.add_argument("--timeout", type=float, default=10.0, help="per-URL timeout in seconds (default: 10)")
 
     args = p.parse_args(argv)
     if not args.cmd:
         p.print_help()
         return 1
-    {
+    return {
         "plan": cmd_plan,
         "init": cmd_init,
         "prompts": cmd_prompts,
@@ -1887,8 +2006,8 @@ def main(argv=None):
         "next": cmd_next,
         "tally": cmd_tally,
         "render": cmd_render,
-    }[args.cmd](args)
-    return 0
+        "verify-sources": cmd_verify_sources,
+    }[args.cmd](args) or 0
 
 
 if __name__ == "__main__":

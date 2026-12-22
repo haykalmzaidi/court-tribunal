@@ -216,6 +216,22 @@ class TestBayesianPosterior(unittest.TestCase):
             self.assertGreater(out["posterior"], 0.0)
             self.assertLess(out["posterior"], 1.0)
 
+    def test_robust_center_resists_an_outlier(self):
+        aligned = [row(verdict="WARRANTED", confidence=0.8) for _ in range(5)]
+        outlier = row(verdict="UNWARRANTED", confidence=0.99)
+        out = bayes(aligned + [outlier])
+        self.assertGreater(out["median_delta_ll"], out["mean_delta_ll"])
+        self.assertGreater(out["posterior_robust"], out["posterior"])
+
+    def test_robust_center_matches_mean_when_symmetric(self):
+        rows = [row(verdict=v, confidence=0.8) for v in ["WARRANTED"] * 3 + ["UNWARRANTED"] * 3]
+        out = bayes(rows)
+        self.assertAlmostEqual(out["median_delta_ll"], out["mean_delta_ll"], places=4)
+
+    def test_robust_center_without_reviews_is_prior(self):
+        out = court.compute_bayesian_posterior([], {"prior": 0.4}, corr([]), 0.94, 0.78)
+        self.assertEqual(out["posterior_robust"], 0.4)
+
 
 class TestVoteParsing(unittest.TestCase):
     BALLOT = """VERDICT: WARRANTED
