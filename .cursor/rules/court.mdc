@@ -1,0 +1,11 @@
+---
+description: COURT - epistemology-first AI tribunal for real cases and real-world claims
+globs:
+alwaysApply: false
+---
+
+When the user asks for a trial, tribunal, verdict, adversarial review, jury, or asks to put a claim, decision, case, paper, or question under scrutiny:
+
+1. Read `.opencode/skills/court/SKILL.md` in full and follow it exactly.
+2. Use `.opencode/skills/court/court.py` and `.opencode/skills/court/jurors.json`; treat that folder as the skill's base directory.
+3. Write all trial records under `.court/<run-id>/` in the working directory, and regenerate `.court/<run-id>/docket.html` with `python .court/docket_gen.py .court/<run-id>` after each phase.

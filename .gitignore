@@ -1,0 +1,50 @@
+# --- Python -----------------------------------------------------------------
+__pycache__/
+*.py[cod]
+*$py.class
+.venv/
+venv/
+env/
+*.egg-info/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.coverage
+htmlcov/
+
+# --- OS / editors -----------------------------------------------------------
+.DS_Store
+Thumbs.db
+desktop.ini
+.idea/
+.vscode/
+*.swp
+*~
+
+# --- COURT runtime records and private case material ------------------------
+# Trial records are generated per run; they are intentionally never published.
+.court/LATEST
+.court/20*/
+.court/case.md
+.court/case_*.md
+.court/docket.html
+
+# --- Backups produced by the workspace patch scripts ------------------------
+*.bak*
+.opencode/commands/*.bak*
+.opencode/skills/court/*.bak*
+.court/*.bak*
+
+# --- One-off workspace patch scripts (kept locally, not part of the skill) --
+/apply_guard_lock.py
+/apply_universal_research_mode.py
+/finish_court_patch.py
+/fix_open_research_engine.py
+/patch_adaptive_posture.py
+/patch_court_calibration.py
+/setup_opencode_entrypoint.py
+/update_court_terminology.py
+
+# --- Local tool settings ----------------------------------------------------
+.claude/settings.local.json
+.opencode/state/

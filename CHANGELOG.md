@@ -1,0 +1,25 @@
+# Changelog
+
+All notable changes to this project are documented here. Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); versioning follows [Semantic Versioning](https://semver.org/).
+
+## [2.0.0] - 2026-12-22
+
+### Added
+
+- **Universal domain engine**: the same tribunal spans law, science, mathematics, linguistics, history, medicine, engineering, economics, and applied trades.
+- **Web-researched discovery blueprint** (`blueprint.json`) with explicit `[UNVERIFIED-NO-WEB]` gaps instead of training-prior guesses.
+- **Dynamic jury synthesis** (`panel.json`) from epistemic archetypes bound to case-specific specialties.
+- **Open-research mode** (`--mode universal --inquiry open_research`) with sub-claim/moderator mapping, cross-discipline evidence bridges, construct-match audits, and `CONDITIONAL_SYNTHESIS`.
+- **Adaptive posture** (`--posture auto|formal|informal`) with Simulated Court Registrar and Simulated Bilateral Counsel for unrepresented users.
+- **Calibrated tally**: Kish effective sample size, eigen-effective rank, CorrFilter support ratio, Jain asymmetric TPR/TNR log-odds, Prelec Bayesian Truth Serum, framing-drift and fatal-defect audits, minority veto, and JMOL.
+- **Offline docket** (`docket_gen.py`): a self-contained, accessible HTML mirror of every run.
+- **Multi-tool packaging**: Agent Skills entrypoints for Claude Code and Codex, Cursor rule, Copilot instructions, Gemini CLI context, `install.py`, stdlib test suite, and CI.
+
+### Changed
+
+- Five-phase adversarial pipeline (discovery → opening → rebuttal → jury → judge) with wave-based sub-agent scheduling.
+- MIT license now carries the upstream court-skill notice alongside the COURT authors.
+
+### Lineage
+
+Descends from the MIT-licensed [court-skill](https://github.com/alexyc9381/court-skill) by Alex Chen (@nocodealex).
