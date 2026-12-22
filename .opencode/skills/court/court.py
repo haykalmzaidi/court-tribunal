@@ -592,12 +592,91 @@ def brief_text(state, phase, job):
         "JURY_DIR": _abs(state, "jury"),
         "TALLY": _abs(state, "tally.json"),
     }
+    legal = (domain_mode == "legal")
+    mapping.update({
+        "ROLE_CRITIC": "FALSIFICATION COUNSEL" if legal else "CRITICAL REVIEW LEAD",
+        "ROLE_ADVOCATE": "WARRANT COUNSEL" if legal else "CONSTRUCTIVE SYNTHESIS LEAD",
+        "ROLE_PANEL": "JUROR" if legal else "REVIEWER",
+        "ROLE_CHAIR": "PRESIDING EPISTEMIC & DOMAIN ARBITER" if legal else "SYNTHESIS CHAIR & CHIEF REVIEWER",
+        "ROLE_REBUTTAL": "REBUTTAL COUNSEL" if legal else "COUNTER-RESPONSE LEAD",
+        "SIDE_CRITIC": "PROSECUTION" if legal else "CRITICAL",
+        "SIDE_ADVOCATE": "DEFENSE" if legal else "SUPPORTING",
+        "RECORD_NOUN": "counsel statements" if legal else "review memos",
+        "STRIKE_LABEL": "Motion to Strike" if legal else "Challenge List / Exclusion Ledger",
+        "VALIDITY_TERM": "admissibility" if legal else "blueprint validity",
+        "FINDINGS_NOUN": "charges" if legal else "critical findings",
+        "RULES_HEADING": "RULES OF ADJUDICATION" if legal else "RULES OF EVIDENCE SYNTHESIS & ASSESSMENT",
+        "PANEL_MEMBER_NOUN": "jurors" if legal else "reviewers",
+        "GOVERNING_NOUN": "statutes" if legal else "regulations",
+        "ADMISSIBILITY_LABEL": "Admissibility" if legal else "Validity",
+        "STANDARD_TRIAD": "Normative / Legal / Governing Standard" if legal else "Normative / Governing Standard",
+        "JMOL_SENTENCE": (
+            "Even if nominal headcount favored `WARRANTED`, if `jmol_triggered` or fatal-defect vetoes are active, enter **Judgment as a Matter of Law / Standard (JMOL)**."
+            if legal else
+            "Even if nominal headcount favored the affirmative, if the consensus-override flag (`jmol_triggered`) or fatal-defect vetoes are active, record an **Unsupported-Consensus Override** explicitly."
+        ),
+        "ANCHOR_SENTENCE": (
+            "Anchor conclusions in <<BLUEPRINT>>'s live-verified authoritative standards (flagging any `[UNVERIFIED-NO-WEB]` gaps). Where real-world law/penalties apply, specify strictly as theoretical analysis: (a) provision invoked, (b) charge details, (c) current statutory penalty."
+            if legal else
+            "Anchor conclusions in <<BLUEPRINT>>'s live-verified authoritative standards (flagging any `[UNVERIFIED-NO-WEB]` gaps). Map each conclusion to the exact quantitative metric or qualitative validity criterion it satisfies or fails."
+        ),
+        "RULING_SECTION": "## 4. Formal Ruling" if legal else "## 4. Synthesis Ruling",
+        "SECTION1_TITLE": (
+            "## 1. Epistemic & Evidentiary Findings (Fact vs. Method vs. Standard/Law)"
+            if legal else
+            "## 1. Epistemic & Evidentiary Findings (Fact vs. Method vs. Governing Standard)"
+        ),
+        "RULING_PARAGRAPH": (
+            "One crisp theoretical judicial/arbiter paragraph delivering the final simulated disposition (including invoked provisions, charge details, and current statutory penalties where law applies), explicitly noting this is a strictly theoretical educational simulation requiring no real-world enforcement or execution."
+            if legal else
+            "One crisp theoretical synthesis paragraph delivering the final calibrated assessment, mapping each conclusion to the verified metric or criterion it rests on, and explicitly noting this is a strictly theoretical educational simulation."
+        ),
+        "BURDEN_RULE": (
+            "- Burden rests on the Proponent. Silence or missing mandatory data is NOT warrant (`INSUFFICIENT_RECORD` or `UNWARRANTED`)."
+            if legal else
+            "- The affirmative claim bears the burden of production and persuasion. Silence or missing mandatory data is NOT warrant (`INSUFFICIENT_RECORD` or `UNWARRANTED`)."
+        ),
+        "EXTERNAL_RULE": (
+            "- NEVER import external trial verdicts for this specific case absent from case.md."
+            if legal else
+            "- NEVER import outside conclusions or case outcomes not substantiated by the record."
+        ),
+        "PANEL_MEMBER_SINGULAR": "juror" if legal else "reviewer",
+        "AUTHORITATIVE_STANDARDS_LINE": (
+            '  "authoritative_standards": ["<Exact verified standard/code/statute/synthesis framework>"],\n'
+            if legal else
+            '  "authoritative_standards": ["<Exact verified standard, code, framework, or method from the field\'s own methodology>"],\n'
+        ),
+        "ROLES_SCHEMA_BLOCK": (
+            '  "roles": {\n'
+            '    "gatekeeper": "<Intake/methods editor role>",\n'
+            '    "prosecution": "<Opposing/falsification counsel>",\n'
+            '    "defense": "<Proponent counsel>",\n'
+            '    "judge": "<Presiding judge>"\n'
+            '  },\n'
+            if legal else
+            '  "roles": {\n'
+            '    "gatekeeper": "<Intake/methods editor role>",\n'
+            '    "prosecution": "<Skeptical Synthesis Reviewer / Counter-Hypothesis Lead>",\n'
+            '    "defense": "<Integrative Mechanism-Bridge Investigator / Synthesis Lead>",\n'
+            '    "judge": "<Chief Synthesis Arbiter / Review Chair>"\n'
+            '  },\n'
+        ),
+        "METHODOLOGY_RULES": "" if legal else (
+            "- FIELD-NATIVE METHODOLOGY: Use the terminology, format, and methodology of the field established in <<BLUEPRINT>>; write as practitioners of that discipline write, never in courtroom or counsel framing.\n"
+            "- ANTI-HARDCODING / GENERALIZATION AUDIT: Treat hardcoded constants, memorized rule tables, duplicated special cases, and pasted-in assumptions as defects unless the field's methodology justifies them; require behavior to be derived from the governing mechanism or the researched specification rather than baked in by hand.\n"
+        ),
+        "OUTCOME_LEAKAGE_RULE": (
+            "- NO OUTCOME LEAKAGE (legal mode only): Verify general laws/standards only; never import a specific case's withheld court outcome.\n"
+            if legal else ""
+        ),
+    })
 
     if domain_mode == "legal":
         head_role_line = "You are an isolated epistemic and legal officer in a REAL-CASE THEORETICAL COURT SIMULATOR run by the court skill.\n"
         tier2_line = "Tier 2 is the Dynamic Web-Researched Legal Blueprint (actual currently in-force statutes, rules of evidence, admissibility, and roles).\n\n"
     else:
-        head_role_line = "You are an isolated scientific and epistemic researcher in a UNIVERSAL OPEN-RESEARCH & EPISTEMIC SIMULATOR.\n"
+        head_role_line = "You are an isolated domain expert and epistemic reviewer in a UNIVERSAL REAL-WORLD RESEARCH & EPISTEMIC SIMULATOR.\n"
         tier2_line = "Tier 2 is the Dynamic Web-Researched Domain Blueprint (methods, cross-domain triangulation, construct validity, quantitative + qualitative standards — NO courtroom/legal jargon).\n\n"
 
     head = _sub_tpl(
@@ -606,10 +685,11 @@ def brief_text(state, phase, job):
         "- REAL SUBJECT ONLY (NO FICTION): Never invent studies, authors, datasets, effect sizes, citations, formulas, or statutes.\n"
         "- NO DETERMINISTIC TRAINING RELIANCE — MANDATED LIVE WEB RESEARCH: Perform live web searches whenever web tools are available to verify\n"
         "  authentic, up-to-date authoritative sources, standards, formulas, mechanisms, and studies (cite exact title/URL/date). Tag unreachable items `[UNVERIFIED-NO-WEB]`.\n"
-        "- NO OUTCOME LEAKAGE (legal mode only): Verify general laws/standards only; never import a specific case's withheld court outcome.\n"
+        + "<<OUTCOME_LEAKAGE_RULE>>"
         "- STRICT CONSTRUCT HONESTY: For every study cited, check (1) exact dependent variable, (2) WHO is measured (self vs. third party vs. system log),\n"
         "  (3) direction & mechanism, and (4) scope/moderators. Never conflate passive voluntary absence with active ostracism, platform reach with human caring,\n"
         "  or MRI power limits with all behavioral/HCI logging.\n"
+        + "<<METHODOLOGY_RULES>>"
         "- THEORETICAL EDUCATIONAL STUDY ONLY: Analytical output only; no real-world enforcement or execution.\n"
         "Tier 1 is Epistemology (falsifiability, causality, base rates, omissions, conservation bounds, coherence).\n"
         + tier2_line
@@ -675,7 +755,7 @@ def brief_text(state, phase, job):
             "You are the EPISTEMIC INTAKE GATEKEEPER & LIVE WEB-RESEARCHED BLUEPRINT ARCHITECT.\n"
             "Read the universal epistemology & knowledge taxonomy spec at:\n\n    <<SPEC>>\n\n"
             "MANDATORY FIRST STEP — MULTI-ANGLE LIVE WEB RESEARCH (DO NOT SKIP / DO NOT STOP AT FIRST SURFACE HIT):\n"
-            "Search live web sources thoroughly for: (a) governing domain standards/protocols/statutes; (b) canonical review roles & rules;\n"
+            "Search live web sources thoroughly for: (a) governing domain standards/protocols/<<GOVERNING_NOUN>>; (b) canonical review roles & rules;\n"
             "(c) exact **quantitative** methodology (metrics, effect sizes, N, bounds); (d) **qualitative** validity criteria (construct match, provenance, ecological validity, moderators);\n"
             "and (in universal/open_research) (e) **both direct AND adjacent/bridging real studies across multiple sub-fields** so indirect questions are rigorously synthesized.\n"
             "Tag anything unreachable online as `[UNVERIFIED-NO-WEB]` and set `\"web_verified\": false` honestly.\n\n"
@@ -685,7 +765,7 @@ def brief_text(state, phase, job):
             "<<INTAKE_BLOCK>>"
             "3. **Epistemic Claim & Evidence Ledger**: Distinguish `[USER-QUESTION]`, `[RECORD-FACT]`, `[WEB-VERIFIED-DIRECT]`, `[WEB-VERIFIED-BRIDGE]`, `[WRONG-CONSTRUCT-WARNING]`, `[UNVERIFIED-NO-WEB]`, and `[OPEN-FRONTIER]`.\n"
             "4. **AbsenceBench Gap & Moderator Audit**: Distinguish (a) genuinely missing scientific knowledge vs. (b) user-unsupplied citations (never blame an open-research user for missing citations!).\n"
-            "5. **Admissibility / Construct-Match Gate & Alternative Hypothesis Frame**: Flag any study that measures the wrong subject/construct, and formulate the sharpest competing mechanistic hypothesis.\n\n"
+            "5. **<<ADMISSIBILITY_LABEL>> / Construct-Match Gate & Alternative Hypothesis Frame**: Flag any study that measures the wrong subject/construct, and formulate the sharpest competing mechanistic hypothesis.\n\n"
             "### Deliverable B — Write pure valid JSON to <<BLUEPRINT>>\n"
             "Exact schema (object, no prose outside JSON):\n"
             "{\n"
@@ -695,13 +775,8 @@ def brief_text(state, phase, job):
             '  "jurisdiction_or_scope": "<Country/jurisdiction if legal, or empirical/formal scope>",\n'
             '  "web_verified": true or false,\n'
             '  "sources": [{"title": "...", "url": "...", "version_or_date": "...", "establishes": "..."}],\n'
-            '  "authoritative_standards": ["<Exact verified standard/code/statute/synthesis framework — NO legal JMOL terms in universal mode>"],\n'
-            '  "roles": {\n'
-            '    "gatekeeper": "<Domain-equivalent intake/methods editor role>",\n'
-            '    "prosecution": "<Legal: opposing/falsification counsel | Universal open_research: Skeptical Synthesis Reviewer / Counter-Hypothesis Lead>",\n'
-            '    "defense": "<Legal: proponent counsel | Universal open_research: Integrative Mechanism-Bridge Investigator / Synthesis Lead>",\n'
-            '    "judge": "<Legal: presiding judge | Universal open_research: Chief Synthesis Arbiter / Review Chair>"\n'
-            '  },\n'
+            "<<AUTHORITATIVE_STANDARDS_LINE>>"
+            "<<ROLES_SCHEMA_BLOCK>>"
             '  "procedures_and_rules": ["<Verified step-by-step evaluation / triangulation rule>"],\n'
             '  "quantitative_methodology": ["<Verified metric, formula, effect size, N, bound, or [UNVERIFIED-NO-WEB]>"],\n'
             '  "qualitative_methodology": ["<Verified construct-bridge, provenance, moderator, ecological-validity criterion>"],\n'
@@ -710,7 +785,7 @@ def brief_text(state, phase, job):
             '  "unverified_caveats": ["<Any item tagged [UNVERIFIED-NO-WEB], or empty list>"]\n'
             "}\n\n"
             "### Deliverable C — Write pure valid JSON to <<PANEL>>\n"
-            "Synthesize an orthogonal panel of **exactly <<TARGET_N>> reviewers/jurors** tailored to THIS exact blueprint (<<PANEL_EXTRA>>).\n"
+            "Synthesize an orthogonal panel of **exactly <<TARGET_N>> <<PANEL_MEMBER_NOUN>>** tailored to THIS exact blueprint (<<PANEL_EXTRA>>).\n"
             "Pair each with a distinct `epistemic_archetypes` lens from jurors.json; strictly prohibit fictional or generic personas.\n"
             "JSON schema (array of <<TARGET_N>> objects):\n"
             "[\n"
@@ -762,15 +837,15 @@ def brief_text(state, phase, job):
                 "- Where statutory, prosecutorial, or penalty aspects apply under verified currently in-force law of the real jurisdiction, "
                 "specify strictly as theoretical analysis for each applicable charge: (i) legal provision invoked, (ii) charge details, and (iii) penalty prescribed by current law."
                 if domain_mode == "legal"
-                else "- Map each charge explicitly to a violated **quantitative** metric/bound or **qualitative** validity criterion inside <<BLUEPRINT>> (verified online; zero invented formulas or standards)."
+                else "- Map each finding explicitly to a violated **quantitative** metric/bound or **qualitative** validity criterion inside <<BLUEPRINT>> (verified online; zero invented formulas or standards)."
             )
             mapping["EXTRA_ROLE"] = extra_inf
             mapping["PENALTY_CLAUSE"] = penalty_clause
             return head + _sub_tpl(
                 "First read the Gatekeeper audit and the live web-researched blueprint:\n\n    <<GATEKEEPER>>\n    <<BLUEPRINT>>\n\n"
-                "You are FALSIFICATION COUNSEL (acting in the blueprint's `roles.prosecution` capacity). Build the strongest honest case "
+                "You are the **<<ROLE_CRITIC>>** (acting in the blueprint's `roles.prosecution` capacity). Build the strongest honest case "
                 "that the proposition FAILS to meet the <<STD_KEY>> standard under BOTH Tier-1 Epistemology and the domain blueprint (zero fictional claims).\n\n"
-                "- Present 3 to 5 numbered charges covering: (a) empirical/base-rate or quantitative failure, (b) causal/logical or qualitative flaw, "
+                "- Present 3 to 5 numbered <<FINDINGS_NOUN>> covering: (a) empirical/base-rate or quantitative failure, (b) causal/logical or qualitative flaw, "
                 "(c) omitted mandatory variable, control, conservation bound, or source gap, and (d) blueprint standard/rule/legal noncompliance.\n"
                 "<<PENALTY_CLAUSE>><<EXTRA_ROLE>>\n"
                 "- Quote case.md, cite `[ABSENT FROM RECORD]`, and reference blueprint criteria/sources directly (flag `[UNVERIFIED-NO-WEB]` if unverified).\n"
@@ -787,7 +862,7 @@ def brief_text(state, phase, job):
         mapping["EXTRA_ROLE"] = extra_def_inf
         return head + _sub_tpl(
             "First read the Gatekeeper audit and the live web-researched blueprint:\n\n    <<GATEKEEPER>>\n    <<BLUEPRINT>>\n\n"
-            "You are WARRANT COUNSEL (acting in the blueprint's `roles.defense` capacity). Build the strongest honest case "
+            "You are the **<<ROLE_ADVOCATE>>** (acting in the blueprint's `roles.defense` capacity). Build the strongest honest case "
             "that the proposition SATISFIES the Proponent's affirmative burden under the <<STD_KEY>> standard.\n\n"
             "- Present 3 to 5 numbered warrants citing concrete facts from case.md (quote exact lines) and the verified quantitative/qualitative rules "
             "(or current in-force law) in <<BLUEPRINT>>, showing why each survives skeptical scrutiny.<<EXTRA_ROLE>>\n"
@@ -813,14 +888,14 @@ def brief_text(state, phase, job):
                 mapping,
             )
 
-        mapping["SIDE_UPPER"] = side.upper()
+        mapping["SIDE_UPPER"] = side.upper() if legal else ("CRITICAL" if side == "prosecution" else "SUPPORTING")
         mapping["OTHER_OPENING"] = _abs(state, "opening", other + ".md")
         return head + _sub_tpl(
             "Read the Gatekeeper audit (<<GATEKEEPER>>), the web-researched blueprint (<<BLUEPRINT>>), and the opposing opening:\n\n    <<OTHER_OPENING>>\n\n"
-            "You are <<SIDE_UPPER>> REBUTTAL COUNSEL. Follow Free-MAD anti-conformity discipline: do NOT converge politely.\n"
+            "You are <<SIDE_UPPER>> <<ROLE_REBUTTAL>>. Follow Free-MAD anti-conformity discipline: do NOT converge politely.\n"
             "1. Answer each numbered point from the opposing opening in order (1-2 crisp sentences each): state whether it survives "
-            "blueprint admissibility, real-world quantitative/qualitative scrutiny, and (if applicable) current in-force law.\n"
-            "2. **Motion to Strike**: Name any specific claim resting on inadmissible speculation, fictional assumptions, unverified memorized training priors, "
+            "blueprint <<VALIDITY_TERM>>, real-world quantitative/qualitative scrutiny, and (if applicable) current in-force law.\n"
+            "2. **<<STRIKE_LABEL>>**: Name any specific claim resting on unsupported speculation, fictional assumptions, unverified memorized training priors, "
             "outdated/repealed standards or laws, missing denominators, or unstated premises.\n"
             "3. Name the single decisive **Epistemic Crux** on which the tribunal should adjudicate.\n"
             "280 words max.\n",
@@ -886,18 +961,18 @@ def brief_text(state, phase, job):
         )
         mapping["POSTURE_JURY_RULE"] = posture_jury_rule
         return head + _sub_tpl(
-            "You are JUROR <<J_IDX>> of <<J_TOTAL>>: <<J_NAME>>\n"
+            "You are <<ROLE_PANEL>> <<J_IDX>> of <<J_TOTAL>>: <<J_NAME>>\n"
             "- Epistemic Archetype: <<J_ARCH>>\n"
             "- Specialist Domain / Standpoint: <<J_DOM>>\n"
             "- Lens: <<J_LENS>>\n"
             "- Falsification Focus: <<J_FOCUS>>\n\n"
-            "Read the Gatekeeper audit (<<GATEKEEPER>>), the web-researched domain blueprint (<<BLUEPRINT>>), and all four counsel statements:\n\n<<RECORD>>\n\n"
+            "Read the Gatekeeper audit (<<GATEKEEPER>>), the web-researched domain blueprint (<<BLUEPRINT>>), and all four <<RECORD_NOUN>>:\n\n<<RECORD>>\n\n"
             "INDEPENDENCE & ANTI-SYCOPHANCY MANDATE:\n"
-            "- You cannot see any other juror. Decide strictly from your own domain/epistemic lens applying <<BLUEPRINT>>.\n"
+            "- You cannot see any other <<PANEL_MEMBER_SINGULAR>>. Decide strictly from your own domain/epistemic lens applying <<BLUEPRINT>>.\n"
             "- Never rely on unverified memorized training priors for domain rules, formulas, thresholds, or laws.\n"
-            "- NEVER import external trial verdicts for this specific case absent from case.md.\n"
+            "- NEVER import outside conclusions or case outcomes not substantiated by the record.\n"
             "<<POSTURE_JURY_RULE>>"
-            "- Burden rests on the Proponent. Silence or missing mandatory data is NOT warrant (`INSUFFICIENT_RECORD` or `UNWARRANTED`).\n"
+            "<<BURDEN_RULE>>\n"
             "- Evaluate the claim BOTH under the Neutral Specification AND the Gatekeeper's Adversarial Counter-Frame Twin.\n\n"
             "Output **EXACTLY** these 9 labeled lines and nothing else:\n\n"
             "VERDICT: WARRANTED or UNWARRANTED or INSUFFICIENT_RECORD\n"
@@ -918,8 +993,8 @@ def brief_text(state, phase, job):
                 "You are the **CHIEF RESEARCH ARBITER & SYNTHESIS CHAIR** (acting in `roles.judge`).\n"
                 "Read case.md, Gatekeeper audit (<<GATEKEEPER>>), live web-researched blueprint (<<BLUEPRINT>>), all four synthesis memos (<<OPENING_DIR>>, <<REBUTTAL_DIR>>), "
                 "every reviewer opinion (<<JURY_DIR>>), and the mathematical aggregation in:\n\n    <<TALLY>>\n\n"
-                "RULES OF SCIENTIFIC SYNTHESIS (ZERO LEGAL/COURTROOM JARGON):\n"
-                "1. Do NOT use legal phrases like 'Judgment as a Matter of Law', 'statutory', 'counsel', 'penalty', or 'sentencing'. This is **open science & research synthesis**, not a court trial.\n"
+                "RULES OF FIELD-NATIVE SYNTHESIS (USE THE DISCIPLINE'S OWN VOCABULARY):\n"
+                "1. Write as the discipline writes: use its methods, units, and reporting conventions. This is **open science & research synthesis**.\n"
                 "2. Do NOT flatten a `CONDITIONAL_SYNTHESIS` into 'disproven/false'. Clearly present the **Sub-Claim & Moderator Matrix**: what holds (via direct or validly bridged adjacent research), under what conditions, what is refuted, and what remains an open scientific frontier.\n"
                 "3. Audit **construct validity** explicitly — call out any citation that measured the wrong subject/outcome (e.g., self-affect vs. third-party caring; active exclusion vs. voluntary absence; reach vs. attention/caring; MRI vs. HCI telemetry).\n"
                 "4. Respect `tally.json`: do NOT override a mathematical `UNWARRANTED` or `INSUFFICIENT_RECORD` into `WARRANTED`, and accurately explain `CONDITIONAL_SYNTHESIS` if triggered.\n\n"
@@ -955,24 +1030,24 @@ def brief_text(state, phase, job):
         mapping["WORD_CAP"] = word_cap
         mapping["SEC5"] = sec5
         return head + _sub_tpl(
-            "You are the PRESIDING EPISTEMIC & DOMAIN ARBITER (acting in `roles.judge`).\n"
-            "Read case.md, Gatekeeper audit (<<GATEKEEPER>>), blueprint (<<BLUEPRINT>>), counsel briefs (<<OPENING_DIR>>, <<REBUTTAL_DIR>>), "
-            "every juror file (<<JURY_DIR>>), and the calibrated aggregation in:\n\n    <<TALLY>>\n\n"
-            "RULES OF ADJUDICATION:\n"
-            "1. Separate Questions of **Fact / Observation**, **Quantitative & Qualitative Method**, and **Normative / Legal / Governing Standard**.\n"
+            "You are the <<ROLE_CHAIR>> (acting in `roles.judge`).\n"
+            "Read case.md, Gatekeeper audit (<<GATEKEEPER>>), blueprint (<<BLUEPRINT>>), <<RECORD_NOUN>> (<<OPENING_DIR>>, <<REBUTTAL_DIR>>), "
+            "every <<ROLE_PANEL>> file (<<JURY_DIR>>), and the calibrated aggregation in:\n\n    <<TALLY>>\n\n"
+            "<<RULES_HEADING>>:\n"
+            "1. Separate Questions of **Fact / Observation**, **Quantitative & Qualitative Method**, and **<<STANDARD_TRIAD>>**.\n"
             "2. You MUST NOT overturn an `UNWARRANTED` or `INSUFFICIENT_RECORD` outcome into `WARRANTED` when `tally.json` shows calibrated posterior < threshold, high insufficiency, or `jmol_triggered == true`.\n"
-            "3. Even if nominal headcount favored `WARRANTED`, if `jmol_triggered` or fatal-defect vetoes are active, enter **Judgment as a Matter of Law / Standard (JMOL)**.\n"
-            "4. Anchor conclusions in <<BLUEPRINT>>'s live-verified authoritative standards (flagging any `[UNVERIFIED-NO-WEB]` gaps). Where real-world law/penalties apply, specify strictly as theoretical analysis: (a) provision invoked, (b) charge details, (c) current statutory penalty.\n"
+            "3. <<JMOL_SENTENCE>>\n"
+            "4. <<ANCHOR_SENTENCE>>\n"
             "5. Strictly theoretical educational conclusion — no real-world enforcement or execution.\n\n"
             "Write plainly under these exact sections (<<WORD_CAP>>; do not duplicate the raw tally table):\n\n"
-            "## 1. Epistemic & Evidentiary Findings (Fact vs. Method vs. Standard/Law)\n"
-            "The 3 decisive defects, omissions, or verified strengths across the panel, citing juror counts and blueprint rules.\n\n"
+            "<<SECTION1_TITLE>>\n"
+            "The 3 decisive defects, omissions, or verified strengths across the panel, citing reviewer counts and blueprint rules.\n\n"
             "## 2. Sycophancy & Independence Audit\n"
             "Comment briefly on $N_{\\text{eff}}$, $\\bar{\\rho}$, Prelec BTS crowd-sycophancy gap, framing instability, and blueprint `web_verified` status.\n\n"
             "## 3. Conditions for Warrant (Falsifiable Remedies)\n"
-            "The 3 highest-leverage empirical tests, derivations, primary sources, or proofs derived from jurors' `OMISSIONS` and `FALSIFICATION_CRITERION` lines.\n\n"
-            "## 4. Formal Ruling\n"
-            "One crisp theoretical judicial/arbiter paragraph delivering the final simulated disposition (including invoked provisions, charge details, and current statutory penalties where law applies), explicitly noting this is a strictly theoretical educational simulation requiring no real-world enforcement or execution.\n"
+            "The 3 highest-leverage empirical tests, derivations, primary sources, or proofs derived from reviewers' `OMISSIONS` and `FALSIFICATION_CRITERION` lines.\n\n"
+            "<<RULING_SECTION>>\n"
+            "<<RULING_PARAGRAPH>>\n"
             "<<SEC5>>",
             mapping,
         )
@@ -1374,7 +1449,9 @@ def tally(state):
 
     if n_valid < max(2, math.ceil(n_total / 2.0)):
         verdict = "MISTRIAL_NO_QUORUM"
-        reasons_triggered.append("Insufficient reviewer/juror quorum")
+        reasons_triggered.append(
+            "Insufficient juror quorum" if resolve_domain_mode(state) == "legal" else "Insufficient reviewer quorum"
+        )
         jmol_triggered = True
     elif is_open_research and conditional > 0 and (warranted + conditional) >= unwarranted and unwarranted < (0.65 * n_valid):
         verdict = "CONDITIONAL_SYNTHESIS"
@@ -1498,9 +1575,10 @@ def render(state):
     case = open(os.path.join(state["dir"], "case.md"), encoding="utf-8").read().strip()
     first = _extract_proposition(case)
     judge_job = jobs(state, "judge")[0]
+    legal_mode = (resolve_domain_mode(state) == "legal")
     judgment = (
         open(judge_job["output"], encoding="utf-8").read().strip()
-        if done(judge_job) else "_The Arbiter has not ruled yet._"
+        if done(judge_job) else ("_The Arbiter has not ruled yet._" if legal_mode else "_The Synthesis Chair has not ruled yet._")
     )
     corr = t["correlation"]
     bay = t["bayesian"]
@@ -1515,8 +1593,8 @@ def render(state):
         panel_hdr = "## How the Multidisciplinary Jury Voted"
         juror_col = "Juror"
     else:
-        title_hdr = "# Epistemic Research Synthesis (%s): %s" % (it.replace("_", " ").title(), t["verdict"])
-        scope_hdr = "**Analysis Scope:** Universal real-world scientific/empirical/epistemic synthesis grounded in live web-researched sources (`blueprint.json`). Zero fictional studies or invented data; strictly educational analytical output."
+        title_hdr = "# Epistemic Review Synthesis (%s): %s" % (it.replace("_", " ").title(), t["verdict"])
+        scope_hdr = "**Analysis Scope:** Universal real-world research and epistemic synthesis grounded in live web-researched sources (`blueprint.json`). Zero fictional studies or invented data; strictly educational analytical output."
         panel_hdr = "## How the Multidisciplinary Review Panel Evaluated"
         juror_col = "Reviewer"
     cf_line = (
@@ -1540,7 +1618,7 @@ def render(state):
         "",
         "**Proposition:** %s" % first,
         "",
-        "**Burden & Standard:** %s (`%s`)" % (t["standard_label"], t["standard"]),
+        ("**Burden & Standard:** %s (`%s`)" if legal_mode else "**Warrant Standard:** %s (`%s`)") % (t["standard_label"], t["standard"]),
         "",
         "**Domain Mode:** `%s` | **Inquiry Type:** `%s` (Discipline: %s | Blueprint Web-Verified: `%s`)" % (
             resolve_domain_mode(state),
@@ -1548,14 +1626,14 @@ def render(state):
             state.get("discipline") or state.get("domain") or "auto-detected in discovery",
             state.get("blueprint_web_verified", False),
         ),
-        "**Record Posture:** `%s` (%s)" % (
+        ("**Record Posture:** `%s` (%s)" if legal_mode else "**Evidence Posture:** `%s` (%s)") % (
             resolve_posture(state),
             ("Adaptive Uncompiled Intake — Simulated Registrar & Bilateral Counsel"
              if resolve_domain_mode(state) == "legal"
              else ("Open Research Synthesis — Live Web Research & Bilateral Review"
                    if resolve_inquiry_type(state) == "open_research"
                    else "Adaptive Uncompiled Intake — Simulated Domain Methodologist & Bilateral Review"))
-            if resolve_posture(state) == "informal" else "Formal Compiled Record",
+            if resolve_posture(state) == "informal" else ("Formal Compiled Legal Record" if legal_mode else "Formal Structured Record"),
         ),
         "",
         "## Mathematical Anti-Sycophancy Calibration",
@@ -1569,10 +1647,12 @@ def render(state):
         "| CorrFilter Support Ratio $\\alpha(S)$ | %s | Redundancy-discounted faction strength |" % cf_line,
         "| Prelec BTS Crowd Sycophancy Check | Pred AI Agree: %.0f%% vs Actual W: %.0f%% | BTS $I_{\\text{war}}=%+.3f$, $I_{\\text{rej}}=%+.3f$ |"
         % (100.0 * bts.get("y_mean_crowd_pred", 0.0), 100.0 * bts["x_warranted"], bts["info_warranted"], bts["info_rejected"]),
-        "| Gatekeeper / Veto Audit | Fatal Defects: %d (Veto=%s) | Frame Flips: %d | JMOL Override: %s |"
+        ("| Gatekeeper / Veto Audit | Fatal Defects: %d (Veto=%s) | Frame Flips: %d | JMOL Override: %s |"
+         if legal_mode else
+         "| Integrity / Consensus Audit | Fatal Defects: %d (Blocked=%s) | Frame Shifts: %d | Consensus Override: %s |")
         % (gk["fatal_defects"], gk["fatal_veto_triggered"], gk["frame_flips"], gk["jmol_triggered"]),
         "",
-        "**Disposition Trigger:** %s" % "; ".join(gk["reasons"]),
+        ("**Disposition Trigger:** %s" if legal_mode else "**Disposition:** %s") % "; ".join(gk["reasons"]),
         "",
         panel_hdr,
         "",
@@ -1598,7 +1678,8 @@ def render(state):
         "",
         judgment,
         "",
-        "_Complete discovery, counter-frames, counsel briefs, and juror files: %s_" % os.path.abspath(state["dir"]),
+        ("_Complete discovery, counter-frames, counsel briefs, and juror files: %s_" if legal_mode else
+         "_Complete discovery, counter-frames, review memos, and reviewer opinions: %s_") % os.path.abspath(state["dir"]),
         "",
         CREDIT,
     ]
@@ -1614,9 +1695,14 @@ def cmd_plan(args):
     n = jury_size(args)
     std = getattr(args, "standard", "auto") or "auto"
     calls = 1 + 2 + 2 + n + 1
+    mode = getattr(args, "mode", "auto") or "auto"
+    if mode == "universal":
+        layout = "1 discovery/gatekeeper, 2 opening analyses, 2 counter-analyses, %d reviewers, 1 synthesis chair" % n
+    else:
+        layout = "1 discovery/gatekeeper, 2 opening, 2 rebuttal, %d jurors, 1 judge" % n
     print(
-        "jury of %d (%s standard): 1 discovery/gatekeeper, 2 opening, 2 rebuttal, %d jurors, 1 judge = %d sub-agent calls"
-        % (n, std, n, calls)
+        "jury of %d (%s standard): %s = %d sub-agent calls"
+        % (n, std, layout, calls)
     )
 
 

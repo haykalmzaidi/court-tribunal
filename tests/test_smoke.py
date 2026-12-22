@@ -75,6 +75,13 @@ class TestEngineCLI(unittest.TestCase):
         self.assertEqual(result.returncode, 0, result.stderr)
         self.assertIn("jury of 6", result.stdout)
 
+    def test_plan_universal_wording(self):
+        result = run([COURT_PY, "plan", "--quick", "--mode", "universal"])
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertIn("reviewers", result.stdout)
+        self.assertIn("synthesis chair", result.stdout)
+        self.assertNotIn("jurors", result.stdout)
+
     def test_init_and_next(self):
         with tempfile.TemporaryDirectory() as tmp:
             work = Path(tmp)
@@ -95,6 +102,29 @@ class TestEngineCLI(unittest.TestCase):
 
 
 class TestDocket(unittest.TestCase):
+    def _docket(self, mode):
+        with tempfile.TemporaryDirectory() as tmp:
+            work = Path(tmp)
+            for sub in ("opening", "rebuttal", "jury", "judge", "briefs"):
+                (work / sub).mkdir()
+            (work / "briefs" / "discovery-gatekeeper.md").write_text("A brief.\n", encoding="utf-8")
+            (work / "case.md").write_text("# Sample matter\n\nA plain record.\n", encoding="utf-8")
+            (work / "state.json").write_text(
+                json.dumps({"domain_mode": mode, "phase": "judge", "jury_size": 6}), encoding="utf-8"
+            )
+            (work / "opening" / "prosecution.md").write_text("A memo.\n", encoding="utf-8")
+            (work / "opening" / "defense.md").write_text("A memo.\n", encoding="utf-8")
+            (work / "rebuttal" / "prosecution.md").write_text("A memo.\n", encoding="utf-8")
+            (work / "rebuttal" / "defense.md").write_text("A memo.\n", encoding="utf-8")
+            for i in range(1, 7):
+                (work / "jury" / ("juror-%02d.md" % i)).write_text("A review.\n", encoding="utf-8")
+            (work / "judge" / "judge.md").write_text("A ruling.\n", encoding="utf-8")
+            (work / "tally.json").write_text(json.dumps({"verdict": "WARRANTED"}), encoding="utf-8")
+            (work / "VERDICT.md").write_text("# Rendered output\n", encoding="utf-8")
+            result = run([DOCKET, work])
+            self.assertEqual(result.returncode, 0, result.stderr)
+            return (work / "docket.html").read_text(encoding="utf-8")
+
     def test_docket_renders(self):
         with tempfile.TemporaryDirectory() as tmp:
             work = Path(tmp)
@@ -105,6 +135,87 @@ class TestDocket(unittest.TestCase):
             html = (work / "docket.html").read_text(encoding="utf-8")
             self.assertIn("<!DOCTYPE html>", html)
             self.assertIn("Smoke v. Harness", html)
+
+    def _assert_terms(self, html, present=(), absent=()):
+        for term in present:
+            self.assertTrue(term in html, "expected %r in docket" % term)
+        for term in absent:
+            self.assertFalse(term in html, "unexpected %r in docket" % term)
+
+    def test_docket_universal_uses_review_vocabulary(self):
+        html = self._docket("universal")
+        self._assert_terms(
+            html,
+            present=("UNIVERSAL RESEARCH &amp; EPISTEMIC REVIEW RECORD", "Review memos", "Independent Reviews", "Synthesis Ruling", "Final Synthesis", "Review Phase"),
+            absent=("Briefs of Counsel", "Jury Deliberations", "Judicial Ruling", "Trial Phase", "Final Verdict"),
+        )
+
+    def test_docket_legal_keeps_court_vocabulary(self):
+        html = self._docket("legal")
+        self._assert_terms(
+            html,
+            present=("THEORETICAL SIMULATION COURT DOCKET", "Briefs of Counsel", "Jury Deliberations", "Judicial Ruling", "Trial Phase", "Final Verdict"),
+        )
+
+
+def _briefs(work, mode):
+    """Run a full trial skeleton and return (brief texts, rendered verdict)."""
+    (work / "case.md").write_text(
+        "Whether the field's current methodology supports the claimed approach.\n\n"
+        "## Record\n- Real-world proposition used as an orchestration smoke test.\n",
+        encoding="utf-8",
+    )
+    init = run(
+        [COURT_PY, "init", "--case-file", "case.md", "--jury", "6", "--mode", mode,
+         "--posture", "formal", "--standard", "exploratory"],
+        cwd=work,
+    )
+    assert init.returncode == 0, init.stderr
+    run_dir = work / (work / ".court" / "LATEST").read_text(encoding="utf-8").strip()
+    outputs = {
+        "discovery": ["discovery/gatekeeper.md"],
+        "opening": ["opening/prosecution.md", "opening/defense.md"],
+        "rebuttal": ["rebuttal/prosecution.md", "rebuttal/defense.md"],
+        "jury": ["jury/juror-%02d.md" % i for i in range(1, 7)],
+        "judge": ["judge/judge.md"],
+    }
+    texts = []
+    for phase in outputs:
+        result = run([COURT_PY, "prompts", phase], cwd=work)
+        assert result.returncode == 0, result.stderr
+        texts += [p.read_text(encoding="utf-8") for p in sorted((run_dir / "briefs").glob(phase + "-*.md"))]
+        for rel in outputs[phase]:
+            target = run_dir / rel
+            target.parent.mkdir(parents=True, exist_ok=True)
+            target.write_text("placeholder output", encoding="utf-8")
+    rendered = run([COURT_PY, "render"], cwd=work)
+    assert rendered.returncode == 0, rendered.stderr
+    verdict = (run_dir / "VERDICT.md").read_text(encoding="utf-8")
+    return "\n".join(texts), verdict
+
+
+class TestModeVocabulary(unittest.TestCase):
+    def test_universal_briefs_are_field_native(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            joined, verdict = _briefs(Path(tmp), "universal")
+        for expected in ("CRITICAL REVIEW LEAD", "CONSTRUCTIVE SYNTHESIS LEAD", "SYNTHESIS CHAIR & CHIEF REVIEWER"):
+            self.assertIn(expected, joined)
+        for banned in ("FALSIFICATION COUNSEL", "WARRANT COUNSEL", "Motion to Strike", "Judgment as a Matter"):
+            self.assertNotIn(banned, joined)
+        self.assertIn("# Epistemic Review Synthesis", verdict)
+        for expected in ("Warrant Standard", "Evidence Posture", "Integrity / Consensus Audit"):
+            self.assertIn(expected, verdict)
+        for banned in ("Burden & Standard", "Record Posture", "JMOL Override"):
+            self.assertNotIn(banned, verdict)
+
+    def test_legal_briefs_keep_court_vocabulary(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            joined, verdict = _briefs(Path(tmp), "legal")
+        for expected in ("FALSIFICATION COUNSEL", "WARRANT COUNSEL", "PRESIDING EPISTEMIC & DOMAIN ARBITER", "Motion to Strike"):
+            self.assertIn(expected, joined)
+        self.assertIn("# Tribunal Verdict", verdict)
+        for expected in ("Burden & Standard", "Record Posture", "Gatekeeper / Veto Audit"):
+            self.assertIn(expected, verdict)
 
 
 class TestInstaller(unittest.TestCase):

@@ -98,6 +98,16 @@ The CSS is deliberately austere: black ink on white paper, serif type, square co
 4. **The agent argues; the engine counts.** No phase can be advanced by narrative alone - the expected files must exist.
 5. **No fabrication.** Missing facts stay marked as missing; web-unverified rules stay tagged `[UNVERIFIED-NO-WEB]`.
 
+## Mode-aware vocabulary
+
+`--mode legal` keeps the tribunal's own language (counsel, juror, arbiter, verdict). `--mode universal` renders the same pipeline in the field's language:
+
+- briefs assign a **Critical Review Lead**, **Constructive Synthesis Lead**, **Review Panel**, and **Synthesis Chair**;
+- `VERDICT.md` reports a **Warrant Standard**, **Evidence Posture**, and **Integrity / Consensus Audit**;
+- `docket_gen.py` maps legal phase and role labels to review equivalents at render time.
+
+Internal job ids and file names (`opening/prosecution.md`, `jury/juror-01.md`) are stable plumbing and are deliberately never renamed, so existing runs keep working. Only the displayed vocabulary changes.
+
 ## Extending
 
 - **New juror lens:** add an object to `epistemic_archetypes` in `jurors.json` (`id`, `name`, `epistemic_family`, `method`, `lens`, `falsification_focus`, `mandatory_checks`).

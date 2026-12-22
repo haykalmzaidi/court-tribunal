@@ -170,6 +170,8 @@ Pick `--standard` to match the stakes, or let the engine choose.
 
 In `informal` posture the tribunal also activates a **Simulated Court Registrar** (forum routing, limitation audit, evidence-preservation roadmap) and **Simulated Bilateral Counsel**, without ever fabricating missing facts.
 
+In `universal` mode the briefs, the rendered verdict, and the docket speak the researched field's language - reviewers, a synthesis chair, a review record - instead of the court's; `legal` mode keeps the full tribunal framing. Domain rules are never hardcoded: Discovery must research them, and hardcoded constants or memorized rule tables are audited as defects where the field expects a general mechanism.
+
 In `universal` + `open_research` mode the system bears the research burden: it builds sub-claims and a cross-discipline evidence bridge, audits construct match (`measures_what`, `who_is_measured`, moderator scope), strips all courtroom language, and returns `CONDITIONAL_SYNTHESIS` rather than flattening nuance.
 
 ## CLI

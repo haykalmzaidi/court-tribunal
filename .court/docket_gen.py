@@ -46,6 +46,54 @@ PHASE_TITLES = {
     9: "Supplemental Record",
 }
 
+UNIVERSAL_PHASE_TITLES = {
+    0: "Question Record & Review State",
+    1: "Review Memos",
+    2: "Discovery & Reviewer Panel",
+    3: "Opening Analyses",
+    4: "Counter-Analyses",
+    5: "Independent Reviews & Opinions",
+    6: "Synthesis Ruling",
+    7: "Calibrated Tally",
+    8: "Final Synthesis",
+    9: "Supplemental Record",
+}
+
+UNIVERSAL_RECORD_LABELS = {
+    "Case record": "Question record",
+    "Trial state": "Review state",
+    "Jury panel": "Reviewer panel",
+    "Briefs": "Review memos",
+    "Opening": "Opening analyses",
+    "Rebuttal": "Counter-analyses",
+    "Jury": "Independent reviews",
+    "Judge ruling": "Synthesis ruling",
+    "Final verdict": "Final synthesis",
+}
+
+_UNIVERSAL_SEGMENTS = {
+    "prosecution": "critical",
+    "defense": "supporting",
+    "jury": "panel",
+    "judge": "synthesis",
+}
+
+
+def display_label(label, universal):
+    return UNIVERSAL_RECORD_LABELS.get(label, label) if universal else label
+
+
+def display_rel(rel, universal):
+    """Human-facing record name. Internal file paths stay untouched on disk."""
+    if not universal:
+        return rel
+    parts = []
+    for part in rel.replace("\\", "/").split("/"):
+        stem, dot, ext = part.partition(".")
+        stem = re.sub(r"^juror-(\d+)$", r"review-\1", _UNIVERSAL_SEGMENTS.get(stem, stem))
+        parts.append(stem + dot + ext)
+    return "/".join(parts)
+
 SKIP_DIRS = {".git", "__pycache__", ".venv", "node_modules", ".idea", ".vscode"}
 SKIP_FILES = {"docket.html", ".DS_Store", "Thumbs.db", "desktop.ini"}
 
@@ -281,15 +329,16 @@ def phase_status(case_dir, rows, state_data=None):
         elif isinstance(state_data.get("jury_size"), int) and state_data.get("jury_size") > 0:
             jury_n = state_data["jury_size"]
 
+    universal = isinstance(state_data, dict) and state_data.get("domain_mode") == "universal"
     phases = [
-        ("Case record", counts.get("case.md", 0), 1, 0),
-        ("Briefs", counts.get("briefs", 0), 0, 1),
+        ("Question record" if universal else "Case record", counts.get("case.md", 0), 1, 0),
+        ("Review memos" if universal else "Briefs", counts.get("briefs", 0), 0, 1),
         ("Discovery gatekeeper", counts.get("discovery", 0), 1, 2),
-        ("Opening counsel", counts.get("opening", 0), 2, 3),
-        ("Rebuttal counsel", counts.get("rebuttal", 0), 2, 4),
-        ("Jurors", counts.get("jury", 0), jury_n, 5),
-        ("Judge", counts.get("judge", 0), 1, 6),
-        ("Verdict", counts.get("VERDICT.md", 0), 1, 8),
+        ("Opening analyses" if universal else "Opening counsel", counts.get("opening", 0), 2, 3),
+        ("Counter-analyses" if universal else "Rebuttal counsel", counts.get("rebuttal", 0), 2, 4),
+        ("Reviewers" if universal else "Jurors", counts.get("jury", 0), jury_n, 5),
+        ("Synthesis chair" if universal else "Judge", counts.get("judge", 0), 1, 6),
+        ("Final synthesis" if universal else "Verdict", counts.get("VERDICT.md", 0), 1, 8),
     ]
     out = []
     for label, have, need, order in phases:
@@ -1958,7 +2007,7 @@ INLINE_JS = """
         if (match) shown++;
       });
       if (countEl) {
-        countEl.textContent = q ? (shown + " of " + total + " filings shown") : (total + " filings on record");
+        countEl.textContent = q ? (shown + " of " + total + " entries shown") : (total + " entries on record");
       }
     });
   }
@@ -1992,7 +2041,38 @@ def _status_class(status):
 
 def render(case_dir, rows, statuses, caption, prepared):
     now = datetime.datetime.now().strftime("%Y-%m-%d %H:%M:%S")
-    page_title = "Theoretical Real-Case Simulation Court Docket — %s" % (caption["title"] or caption["folder_name"])
+    is_univ = (caption.get("domain_mode") == "universal")
+    titles = UNIVERSAL_PHASE_TITLES if is_univ else PHASE_TITLES
+    page_title = ("Theoretical Real-World Review Record — %s" if is_univ else "Theoretical Real-Case Simulation Court Docket — %s") % (
+        caption["title"] or caption["folder_name"]
+    )
+    L = {
+        "skip": "Skip to Review Record" if is_univ else "Skip to Court Record",
+        "nav_aria": "Review Quick Navigation" if is_univ else "Docket Quick Navigation",
+        "nav_title": "Review Navigation" if is_univ else "Docket Navigation",
+        "jump": "Jump to Record" if is_univ else "Jump to Filing",
+        "select": "Select section or entry…" if is_univ else "Select section or tab…",
+        "caption": "Record Caption" if is_univ else "Case Caption",
+        "status": "I. Review Status" if is_univ else "I. Procedural Status",
+        "proceedings": "III. Analytical Record" if is_univ else "III. Record of Proceedings",
+        "h_status": "I. Review Posture &amp; Phase Status" if is_univ else "I. Procedural Posture &amp; Phase Status",
+        "phase_col": "Review Phase" if is_univ else "Trial Phase",
+        "doc_col": "Document / Source" if is_univ else "Filing / Exhibit",
+        "h_proc": "III. Analytical Record &amp; Source Materials" if is_univ else "III. Record of Proceedings &amp; Exhibits",
+        "matter": "Matter / Inquiry" if is_univ else "Matter / Case",
+        "folder": "Record Folder" if is_univ else "Case Master Folder",
+        "entries": "Entries on Record" if is_univ else "Filings on Record",
+        "entry_no": "Record Entry No." if is_univ else "Docket Entry No.",
+        "quick_aria": "Key record shortcuts" if is_univ else "Key docket shortcuts",
+        "judge": "Synthesis Ruling" if is_univ else "Judge Ruling",
+        "verdict": "Final Synthesis" if is_univ else "Final Verdict",
+        "top": "Return to Top of Record" if is_univ else "Return to Top of Court Docket",
+        "footer": (
+            "Read-Only Theoretical Real-World Review Mirror &middot; Generated %s &middot; Non-fictional real-world input; theoretical educational output only. Source files in folder govern." % now
+            if is_univ else
+            "Read-Only Theoretical Real-Case Simulation Docket Mirror &middot; Generated %s &middot; Non-fictional real-case input; theoretical educational output only. Source files in folder govern." % now
+        ),
+    }
 
     # Group prepared records by chronological trial phase
     phase_groups = []
@@ -2000,7 +2080,7 @@ def render(case_dir, rows, statuses, caption, prepared):
         if not phase_groups or phase_groups[-1]["order"] != rec["order"]:
             phase_groups.append({
                 "order": rec["order"],
-                "title": PHASE_TITLES.get(rec["order"], "Record"),
+                "title": titles.get(rec["order"], "Record"),
                 "records": [rec],
             })
         else:
@@ -2021,36 +2101,36 @@ def render(case_dir, rows, statuses, caption, prepared):
         "<title>%s</title>" % html.escape(page_title, quote=False),
         "<style>%s</style>" % CSS,
         "</head><body id=\"top\">",
-        '<a class="skip-link" href="#main-docket">Skip to Court Record</a>',
+        '<a class="skip-link" href="#main-docket">%s</a>' % L["skip"],
         '<div class="page-shell">',
     ]
 
     # ------------------------------------------------------------------
     # Sticky Sidebar Navigation Rail
     # ------------------------------------------------------------------
-    parts.append('<aside class="docket-rail no-print" aria-label="Docket Quick Navigation">')
-    parts.append('<p class="rail-title">Docket Navigation</p>')
+    parts.append('<aside class="docket-rail no-print" aria-label="%s">' % L["nav_aria"])
+    parts.append('<p class="rail-title">%s</p>' % L["nav_title"])
     parts.append('<div class="rail-control">')
-    parts.append('<label for="docket-jump">Jump to Filing</label>')
+    parts.append('<label for="docket-jump">%s</label>' % L["jump"])
     parts.append('<select id="docket-jump">')
-    parts.append('<option value="">Select section or tab…</option>')
-    parts.append('<option value="#caption">Case Caption</option>')
-    parts.append('<option value="#phase-status">I. Procedural Status</option>')
+    parts.append('<option value="">%s</option>' % L["select"])
+    parts.append('<option value="#caption">%s</option>' % L["caption"])
+    parts.append('<option value="#phase-status">%s</option>' % L["status"])
     parts.append('<option value="#docket-index">II. Index of Record</option>')
     for g in phase_groups:
         parts.append('<optgroup label="%s">' % html.escape(g["title"], quote=True))
         parts.append('<option value="#phase-%d">All: %s</option>' % (g["order"], html.escape(g["title"], quote=False)))
         for r in g["records"]:
-            opt_txt = "Tab %02d — %s" % (r["idx"], r["rel"])
+            opt_txt = "Tab %02d — %s" % (r["idx"], display_rel(r["rel"], is_univ))
             parts.append('<option value="#%s">%s</option>' % (r["entry_id"], html.escape(opt_txt, quote=False)))
         parts.append("</optgroup>")
     parts.append("</select></div>")
 
     parts.append('<ul class="rail-list">')
-    parts.append('<li><a href="#caption">Case Caption</a></li>')
-    parts.append('<li><a href="#phase-status">I. Procedural Status</a></li>')
+    parts.append('<li><a href="#caption">%s</a></li>' % L["caption"])
+    parts.append('<li><a href="#phase-status">%s</a></li>' % L["status"])
     parts.append('<li><a href="#docket-index">II. Index of Record (%d)</a></li>' % len(prepared))
-    parts.append('<li><a href="#record-proceedings">III. Record of Proceedings</a></li>')
+    parts.append('<li><a href="#record-proceedings">%s</a></li>' % L["proceedings"])
     parts.append("</ul>")
 
     for g in phase_groups:
@@ -2062,7 +2142,7 @@ def render(case_dir, rows, statuses, caption, prepared):
         parts.append("<ul>")
         parts.append('<li><a href="#phase-%d"><strong>Section Top</strong></a></li>' % g["order"])
         for r in g["records"]:
-            label_txt = r["rel"]
+            label_txt = display_rel(r["rel"], is_univ)
             parts.append(
                 '<li><a href="#%s"><span class="rail-tab">Tab %02d</span>%s</a></li>'
                 % (r["entry_id"], r["idx"], html.escape(label_txt, quote=False))
@@ -2075,12 +2155,11 @@ def render(case_dir, rows, statuses, caption, prepared):
     # ------------------------------------------------------------------
     parts.append('<main id="main-docket" class="docket-main">')
 
-    # Formal Court Caption
+    # Formal Caption
     parts.append('<header id="caption" class="court-caption">')
-    is_univ = (caption.get("domain_mode") == "universal")
     if is_univ:
         parts.append('<p class="court-super">Universal Real-World Research &amp; Epistemic Simulator | Evidence Synthesis &amp; Review Binder (Zero Fiction / Educational Study Only)</p>')
-        parts.append("<h1>UNIVERSAL RESEARCH &amp; EPISTEMIC DOCKET</h1>")
+        parts.append("<h1>UNIVERSAL RESEARCH &amp; EPISTEMIC REVIEW RECORD</h1>")
     else:
         parts.append('<p class="court-super">Real-Case Legal &amp; Epistemic Simulator | Theoretical Proceedings &amp; Exhibit Binder (Zero Fiction / Educational Study Only)</p>')
         parts.append("<h1>THEORETICAL SIMULATION COURT DOCKET</h1>")
@@ -2089,9 +2168,9 @@ def render(case_dir, rows, statuses, caption, prepared):
     elif caption["title"]:
         parts.append('<p class="caption-parties">%s</p>' % html.escape(caption["title"], quote=False))
 
-    parts.append('<table class="caption-table" aria-label="Case Caption"><tbody>')
-    parts.append('<tr><th scope="row">Matter / Case</th><td>%s</td></tr>' % html.escape(caption["title"] or caption["folder_name"], quote=False))
-    parts.append('<tr><th scope="row">Case Master Folder</th><td>%s</td></tr>' % html.escape(caption["abs_dir"], quote=False))
+    parts.append('<table class="caption-table" aria-label="%s"><tbody>' % L["caption"])
+    parts.append('<tr><th scope="row">%s</th><td>%s</td></tr>' % (L["matter"], html.escape(caption["title"] or caption["folder_name"], quote=False)))
+    parts.append('<tr><th scope="row">%s</th><td>%s</td></tr>' % (L["folder"], html.escape(caption["abs_dir"], quote=False)))
     if caption["stage"]:
         parts.append('<tr><th scope="row">Reported Stage</th><td>%s</td></tr>' % html.escape(caption["stage"], quote=False))
     if caption.get("domain_mode") or caption.get("discipline"):
@@ -2114,7 +2193,7 @@ def render(case_dir, rows, statuses, caption, prepared):
             )
         parts.append('<tr><th scope="row">Reported Posture</th><td>%s</td></tr>' % html.escape(posture_lbl, quote=False))
     parts.append('<tr><th scope="row">Compiled On</th><td>%s</td></tr>' % html.escape(now, quote=False))
-    parts.append('<tr><th scope="row">Filings on Record</th><td>%d records</td></tr>' % len(prepared))
+    parts.append('<tr><th scope="row">%s</th><td>%d records</td></tr>' % (L["entries"], len(prepared)))
     parts.append('<tr><th scope="row">Simulation &amp; Record Scope</th><td>%s</td></tr>' % (
             "Universal real-world empirical/scientific/formal inquiry grounded in live web-researched sources (blueprint.json); fictional studies prohibited; strictly educational analytical output. Read-only viewing mirror; plain source files govern."
             if is_univ else
@@ -2122,24 +2201,24 @@ def render(case_dir, rows, statuses, caption, prepared):
         ))
     parts.append("</tbody></table>")
 
-    parts.append('<nav class="quick-bar no-print" aria-label="Key docket shortcuts">')
+    parts.append('<nav class="quick-bar no-print" aria-label="%s">' % L["quick_aria"])
     parts.append('<span class="quick-bar-label">Quick Jump:</span>')
     parts.append('<a class="jump-btn" href="#phase-status">Phase Status</a>')
     parts.append('<a class="jump-btn" href="#docket-index">Index of Record</a>')
     if judge_rec:
-        parts.append('<a class="jump-btn" href="#%s">Judge Ruling</a>' % judge_rec["entry_id"])
+        parts.append('<a class="jump-btn" href="#%s">%s</a>' % (judge_rec["entry_id"], L["judge"]))
     if tally_rec:
         parts.append('<a class="jump-btn" href="#%s">Calibrated Tally</a>' % tally_rec["entry_id"])
     if verdict_rec:
-        parts.append('<a class="jump-btn" href="#%s">Final Verdict</a>' % verdict_rec["entry_id"])
+        parts.append('<a class="jump-btn" href="#%s">%s</a>' % (verdict_rec["entry_id"], L["verdict"]))
     parts.append("</nav>")
     parts.append("</header>")
 
-    # I. Procedural Posture & Phase Status
+    # I. Review/Procedural Posture & Phase Status
     parts.append('<section id="phase-status" aria-labelledby="sec-status-h">')
-    parts.append('<h2 id="sec-status-h" class="section-heading">I. Procedural Posture &amp; Phase Status</h2>')
+    parts.append('<h2 id="sec-status-h" class="section-heading">%s</h2>' % L["h_status"])
     parts.append('<div class="table-wrap"><table class="docket-table"><thead><tr>')
-    parts.append('<th scope="col">Trial Phase</th><th scope="col">Records on Disk</th><th scope="col">Required</th><th scope="col">Status</th>')
+    parts.append('<th scope="col">%s</th><th scope="col">Records on Disk</th><th scope="col">Required</th><th scope="col">Status</th>' % L["phase_col"])
     parts.append("</tr></thead><tbody>")
     for label, have, need, status, order in statuses:
         if order in phase_has_records:
@@ -2161,11 +2240,11 @@ def render(case_dir, rows, statuses, caption, prepared):
     else:
         parts.append('<div class="index-controls no-print">')
         parts.append('<label for="index-filter">Filter Index:</label>')
-        parts.append('<input id="index-filter" type="search" placeholder="Search by filing path, phase, or title…">')
-        parts.append('<span id="index-match-count" class="index-count">%d filings on record</span>' % len(prepared))
+        parts.append('<input id="index-filter" type="search" placeholder="%s">' % ("Search by document, phase, or title…" if is_univ else "Search by filing path, phase, or title…"))
+        parts.append('<span id="index-match-count" class="index-count">%d entries on record</span>' % len(prepared))
         parts.append("</div>")
         parts.append('<div class="table-wrap"><table id="docket-index-table" class="docket-table"><thead><tr>')
-        parts.append('<th scope="col">Tab</th><th scope="col">Phase</th><th scope="col">Filing / Exhibit</th><th scope="col">Format</th><th scope="col">Last Modified</th>')
+        parts.append('<th scope="col">Tab</th><th scope="col">Phase</th><th scope="col">%s</th><th scope="col">Format</th><th scope="col">Last Modified</th>' % L["doc_col"])
         parts.append("</tr></thead><tbody>")
         for r in prepared:
             sub_html = (
@@ -2177,8 +2256,8 @@ def render(case_dir, rows, statuses, caption, prepared):
                 '<td><a href="#%s"><strong>%s</strong></a>%s</td><td>%s</td><td>%s</td></tr>'
                 % (
                     r["entry_id"], r["idx"],
-                    r["order"], html.escape(r["label"], quote=False),
-                    r["entry_id"], html.escape(r["rel"], quote=False), sub_html,
+                    r["order"], html.escape(display_label(r["label"], is_univ), quote=False),
+                    r["entry_id"], html.escape(display_rel(r["rel"], is_univ), quote=False), sub_html,
                     html.escape(r["fmt"], quote=False),
                     html.escape(r["stamp"], quote=False),
                 )
@@ -2186,9 +2265,9 @@ def render(case_dir, rows, statuses, caption, prepared):
         parts.append("</tbody></table></div>")
     parts.append("</section>")
 
-    # III. Record of Proceedings & Exhibits
+    # III. Analytical Record & Source Materials
     parts.append('<section id="record-proceedings" aria-labelledby="sec-proc-h">')
-    parts.append('<h2 id="sec-proc-h" class="section-heading">III. Record of Proceedings &amp; Exhibits</h2>')
+    parts.append('<h2 id="sec-proc-h" class="section-heading">%s</h2>' % L["h_proc"])
     if not prepared:
         parts.append("<p>No records on disk yet.</p>")
 
@@ -2207,35 +2286,35 @@ def render(case_dir, rows, statuses, caption, prepared):
             parts.append('<article id="%s" class="docket-entry" aria-labelledby="%s-title">' % (eid, eid))
             parts.append('<header class="entry-header">')
             parts.append('<div class="entry-meta-top">')
-            parts.append('<span class="entry-tab">Docket Entry No. %02d (Tab %d) &middot; %s</span>' % (idx, idx, html.escape(r["label"], quote=False)))
+            parts.append('<span class="entry-tab">%s %02d (Tab %d) &middot; %s</span>' % (L["entry_no"], idx, idx, html.escape(display_label(r["label"], is_univ), quote=False)))
             parts.append('<span>Format: %s &middot; Modified: %s</span>' % (html.escape(r["fmt"], quote=False), html.escape(r["stamp"], quote=False)))
             parts.append("</div>")
-            parts.append('<h4 id="%s-title" class="entry-title">%s</h4>' % (eid, html.escape(r["rel"], quote=False)))
+            parts.append('<h4 id="%s-title" class="entry-title">%s</h4>' % (eid, html.escape(display_rel(r["rel"], is_univ), quote=False)))
             if r["subtitle"] and r["subtitle"].lower() != r["rel"].lower():
                 parts.append('<p class="entry-doc-subtitle">%s</p>' % html.escape(r["subtitle"], quote=False))
 
             # Accessible per-filing Prev / Index / Phase / Next bar
-            parts.append('<nav class="entry-nav no-print" aria-label="Filing navigation for Tab %d">' % idx)
+            parts.append('<nav class="entry-nav no-print" aria-label="Entry navigation for record %d">' % idx)
             if idx > 1:
                 prev_r = prepared[idx - 2]
                 parts.append(
-                    '<a href="#%s" aria-label="Previous filing: %s">&larr; Prev (Tab %02d)</a>'
-                    % (prev_r["entry_id"], html.escape(prev_r["rel"], quote=True), prev_r["idx"])
+                    '<a href="#%s" aria-label="Previous record: %s">&larr; Prev (Tab %02d)</a>'
+                    % (prev_r["entry_id"], html.escape(display_rel(prev_r["rel"], is_univ), quote=True), prev_r["idx"])
                 )
-            parts.append('<a href="#docket-index">&uarr; Docket Index</a>')
+            parts.append('<a href="#docket-index">&uarr; Record Index</a>')
             parts.append('<a href="#phase-%d">&uarr; Part %s</a>' % (g["order"], roman))
             if idx < total_recs:
                 next_r = prepared[idx]
                 parts.append(
-                    '<a href="#%s" aria-label="Next filing: %s">Next (Tab %02d) &rarr;</a>'
-                    % (next_r["entry_id"], html.escape(next_r["rel"], quote=True), next_r["idx"])
+                    '<a href="#%s" aria-label="Next record: %s">Next (Tab %02d) &rarr;</a>'
+                    % (next_r["entry_id"], html.escape(display_rel(next_r["rel"], is_univ), quote=True), next_r["idx"])
                 )
             parts.append('<a href="#top">&uarr; Top</a>')
             parts.append("</nav>")
 
             # Internal filing outline if the Markdown document has >= 3 headings
             if len(r["headings"]) >= 3:
-                parts.append('<nav class="entry-outline no-print" aria-label="Sections in %s">' % html.escape(r["rel"], quote=True))
+                parts.append('<nav class="entry-outline no-print" aria-label="Sections in %s">' % html.escape(display_rel(r["rel"], is_univ), quote=True))
                 parts.append('<span class="entry-outline-label">In this filing:</span>')
                 for _, hid, htitle in r["headings"][:12]:
                     parts.append('<a href="#%s">%s</a>' % (hid, html.escape(htitle, quote=False)))
@@ -2244,7 +2323,7 @@ def render(case_dir, rows, statuses, caption, prepared):
             parts.append("</header>")
             parts.append('<div class="entry-body">%s</div>' % r["body_html"])
             parts.append('<footer class="entry-footer">')
-            parts.append("<span>&mdash; End of Tab %d (%s) &mdash;</span>" % (idx, html.escape(r["rel"], quote=False)))
+            parts.append("<span>&mdash; End of Tab %d (%s) &mdash;</span>" % (idx, html.escape(display_rel(r["rel"], is_univ), quote=False)))
             parts.append('<span class="no-print"><a href="#docket-index">&uarr; Return to Index</a> &middot; <a href="#top">&uarr; Top</a></span>')
             parts.append("</footer>")
             parts.append("</article>")
@@ -2253,8 +2332,8 @@ def render(case_dir, rows, statuses, caption, prepared):
 
     parts.append("</section>")
     parts.append('<footer class="docket-footer">')
-    parts.append("<span>Read-Only Theoretical Real-Case Simulation Docket Mirror &middot; Generated %s &middot; Non-fictional real-case input; theoretical educational output only. Source files in folder govern.</span>" % html.escape(now, quote=False))
-    parts.append('<a class="no-print" href="#top">&uarr; Return to Top of Court Docket</a>')
+    parts.append("<span>%s</span>" % L["footer"])
+    parts.append('<a class="no-print" href="#top">&uarr; %s</a>' % L["top"])
     parts.append("</footer>")
     parts.append("</main></div>")
     parts.append("<script>%s</script>" % INLINE_JS)

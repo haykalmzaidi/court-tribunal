@@ -18,7 +18,14 @@ All notable changes to this project are documented here. Format follows [Keep a 
 ### Changed
 
 - Five-phase adversarial pipeline (discovery → opening → rebuttal → jury → judge) with wave-based sub-agent scheduling.
+- **Mode-aware vocabulary**: legal runs keep the tribunal framing; universal runs use field-native roles and labels across briefs, `VERDICT.md`, and `docket.html` (Reviewer / Synthesis Chair / Review Record, Warrant Standard, Evidence Posture, Integrity Audit).
+- **Anti-hardcoding generalization audit** in universal briefs: hardcoded constants, memorized rule tables, and special-cased logic are treated as defects where the field expects a derived general mechanism.
 - MIT license now carries the upstream court-skill notice alongside the COURT authors.
+
+### Fixed
+
+- Removed a shadowed duplicate `resolve_posture` definition in `court.py` (no behavior change).
+- `render` no longer assumes the legal-mode vocabulary when composing the verdict header.
 
 ### Lineage
 
